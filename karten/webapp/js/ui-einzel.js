@@ -1,7 +1,9 @@
 // Bereich "Einzelne Karte": vier Felder, auf Wunsch ein Bildzeichen, und eine Vorschau, die beim Tippen mitläuft.
+// Mit "Zur Liste hinzufügen" kommt die Karte als neue Zeile in die Klassenliste – so lassen sich einzelne Karten sammeln
+// und zusammen drucken, als CSV speichern oder als PC-Liste ausgeben.
 
 import { $, $$, el, entprellt, verbindeAnzeigeSchalter, zeigeMeldung } from './hilfen.js';
-import { zustand, melde, beiAenderung, einzelPruefung, kartenInhalt } from './zustand.js';
+import { zustand, melde, beiAenderung, einzelPruefung, einzelErgibtKarte, kartenInhalt, druckbareListe } from './zustand.js';
 import { MELDUNG } from './pruefung.js';
 import { karteElement, qrTextFuer, bildElement, bilderGeladen, brauchtBild, brauchtQr } from './karte.js';
 import { BILDZEICHEN, bildzeichen, verteileBildzeichen } from './bildzeichen.js';
@@ -11,6 +13,8 @@ const KARTENBREITE_PX = 85 * 96 / 25.4; // 85 mm in Bildschirm-Pixeln
 /** Zählt jede Änderung. Ein Zeichen-Lauf, der mit einem älteren Stand begonnen hat, verwirft sein Ergebnis. */
 let stand = 0;
 let geheZuBereich = () => {};
+/** Wohin "Zur Liste hinzufügen" die Karte gibt (main.js verbindet das mit der Klassenliste). */
+let zurListe = () => ({ ok: false, meldung: 'Die Klassenliste ist nicht bereit.' });
 
 function platzhalter(text, knopfText, ziel) {
   return el('div', { class: 'platzhalter' },
@@ -119,8 +123,18 @@ function baueRaster() {
   zeigeBildwahl();
 }
 
-export function init({ geheZu }) {
+/** Wie viele Karten stehen schon in der Klassenliste? (mit einem Knopf dorthin) */
+function zeigeSammlung() {
+  const anzahl = zustand.liste.length;
+  const mitFehler = anzahl - druckbareListe().length;
+  $('#einzel-sammlung').hidden = anzahl === 0;
+  $('#einzel-sammlung-text').textContent = anzahl === 0 ? ''
+    : `In der Klassenliste: ${anzahl} ${anzahl === 1 ? 'Karte' : 'Karten'}${mitFehler ? ` (${mitFehler} mit Fehler – bitte dort ansehen)` : ''}.`;
+}
+
+export function init({ geheZu, fuegeZurListeHinzu }) {
   geheZuBereich = geheZu;
+  if (fuegeZurListeHinzu) zurListe = fuegeZurListeHinzu;
   const plane = entprellt(zeichne, 120);
   const felder = Object.fromEntries(FELDER.map((name) => [name, $(`#einzel-${name}`)]));
 
@@ -133,13 +147,31 @@ export function init({ geheZu }) {
 
   const schalter = verbindeAnzeigeSchalter($('#einzel-passwort-zeigen'), felder.passwort);
 
-  $('#einzel-leeren').addEventListener('click', () => {
-    for (const name of FELDER) { felder[name].value = ''; zustand.einzel[name] = ''; }
+  const leere = (namen) => {
+    for (const name of namen) { felder[name].value = ''; zustand.einzel[name] = ''; }
     zustand.einzel.bild = null;
     zeigeBildwahl();
     schalter.verbergen();
     melde('einzel');
     felder.name.focus();
+  };
+  $('#einzel-leeren').addEventListener('click', () => {
+    zeigeMeldung($('#einzel-liste-status'), '');
+    leere(FELDER);
+  });
+
+  // Karte sammeln: als neue Zeile in die Klassenliste. Danach sind die Felder frei für die nächste Karte – die Klasse bleibt stehen.
+  $('#einzel-zur-liste').addEventListener('click', () => {
+    if (!einzelErgibtKarte()) return;
+    const ergebnis = zurListe({ ...zustand.einzel });
+    const status = $('#einzel-liste-status');
+    if (!ergebnis.ok) { zeigeMeldung(status, ergebnis.meldung, 'fehler'); return; }
+    const name = zustand.einzel.name.trim() || zustand.einzel.kennung.trim();
+    const teile = [`„${name}“ steht jetzt in der Klassenliste (Zeile ${ergebnis.zeile}).`,
+      'Die Felder sind frei für die nächste Karte; die Klasse bleibt stehen.'];
+    if (ergebnis.doppeltIn) teile.push(`Achtung: Diese Kennung steht schon in Zeile ${ergebnis.doppeltIn} – die neue Zeile ist dort als doppelt markiert.`);
+    zeigeMeldung(status, teile.join(' '), ergebnis.doppeltIn ? 'warnung' : 'ok');
+    leere(['name', 'kennung', 'passwort']);
   });
 
   const wahl = $('#einzel-bild-wahl');
@@ -154,6 +186,8 @@ export function init({ geheZu }) {
   });
 
   beiAenderung((thema) => {
+    if (thema === 'liste') zeigeSammlung();
+    if (thema === 'einzel') $('#einzel-zur-liste').disabled = !einzelErgibtKarte();
     // 'liste': Eine neue Klassenliste stellt auch ein, was auf die Karten kommt (QR-Code, Bildzeichen oder beides).
     if (thema !== 'einzel' && thema !== 'schluessel' && thema !== 'druck' && thema !== 'liste') return;
     veraltet();

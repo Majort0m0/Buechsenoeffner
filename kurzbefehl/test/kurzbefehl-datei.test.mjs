@@ -11,7 +11,7 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -381,6 +381,51 @@ describe('Bau-Programm', () => {
     assert.equal(readFileSync(signiert).subarray(0, 4).toString('latin1'), 'AEA1');
     assert.equal(statSync(signiert).mode & 0o777, 0o600);
     assert.ok(existsSync(path.join(ziel, 'unsigniert', `${NAME_DES_KURZBEFEHLS}.shortcut`)));
+  });
+
+  test('Signieren klappt auch, wenn macOS nicht in den Zielordner schreiben darf (zweites Laufwerk); der Zwischenordner verschwindet', nurUnix, async () => {
+    const ziel = unterordner('cli-anderes-laufwerk');
+    const protokoll = path.join(unterordner('attrappen'), 'zwischenordner.txt');
+    // Wie der abgeschottete Dienst von macOS: Schreiben in den Ausgabe-Ordner der Lehrkraft wird verweigert.
+    const sandbox = attrappe('sandbox.sh', [
+      'case "$7" in "$BYCS_TEST_VERBOTEN"/*) echo "Error: The file “x.shortcut” couldn’t be saved in the folder “dist”." >&2; exit 1;; esac',
+      'case "$5" in "$BYCS_TEST_VERBOTEN"/*) exit 8;; esac',
+      'dirname "$7" > "$BYCS_TEST_PROTOKOLL"',
+      'ls -ld "$(dirname "$7")" | cut -c1-10 >> "$BYCS_TEST_PROTOKOLL"',
+      "printf 'AEA1' > \"$7\"",
+      'cat "$5" >> "$7"',
+    ].join('\n'));
+    const lauf = await bauProgramm([schluesselDatei(), '--ausgabe', ziel, '--signieren'],
+      { BYCS_KURZBEFEHL_SIGNIERPROGRAMM: sandbox, BYCS_TEST_VERBOTEN: realpathSync(ziel), BYCS_TEST_PROTOKOLL: protokoll });
+    assert.equal(lauf.code, 0, lauf.text);
+    assert.match(lauf.text, /Fertig und signiert/);
+    const signiert = path.join(ziel, `${NAME_DES_KURZBEFEHLS}.shortcut`);
+    assert.equal(readFileSync(signiert).subarray(0, 4).toString('latin1'), 'AEA1');
+    assert.equal(statSync(signiert).mode & 0o777, 0o600);
+    const [zwischen, rechte] = readFileSync(protokoll, 'utf8').trim().split('\n');
+    assert.ok(!realpathSync(path.dirname(zwischen)).startsWith(realpathSync(ziel)), 'signiert wird außerhalb des Ausgabe-Ordners');
+    assert.equal(rechte, 'drwx------', 'nur der eigene Benutzer kann den Zwischenordner lesen');
+    assert.equal(existsSync(zwischen), false, 'der Zwischenordner mit dem Schlüssel ist wieder gelöscht');
+  });
+
+  test('Verweigert macOS das Speichern trotzdem, sagt die Meldung, was zu tun ist; der Zwischenordner verschwindet', nurUnix, async () => {
+    const ordner = unterordner('signieren-verweigert');
+    const eingabe = path.join(ordner, 'ein.shortcut');
+    const ausgabe = path.join(ordner, 'aus.shortcut');
+    writeFileSync(eingabe, (await erzeugeInhalte({ schluessel: SCHLUESSEL })).plist, { mode: 0o600 });
+    const protokoll = path.join(ordner, 'zwischenordner.txt');
+    const vorher = process.env.BYCS_TEST_PROTOKOLL;
+    process.env.BYCS_TEST_PROTOKOLL = protokoll;
+    try {
+      const erg = await signiere({ eingabe, ausgabe, programm: attrappe('verweigert.sh', 'dirname "$7" > "$BYCS_TEST_PROTOKOLL"\necho "Error: The file “aus.shortcut” couldn’t be saved in the folder “dist”." >&2\nexit 1') });
+      assert.deepEqual({ ok: erg.ok, grund: erg.grund }, { ok: false, grund: 'FEHLER' });
+      assert.match(erg.erklaerung, /macOS hat das Speichern der signierten Datei verweigert/);
+      assert.doesNotMatch(erg.erklaerung, /iCloud/, 'keine falsche Fährte');
+      assert.ok(!existsSync(ausgabe));
+      assert.equal(existsSync(readFileSync(protokoll, 'utf8').trim()), false, 'der Zwischenordner ist auch nach einem Fehler gelöscht');
+    } finally {
+      if (vorher === undefined) delete process.env.BYCS_TEST_PROTOKOLL; else process.env.BYCS_TEST_PROTOKOLL = vorher;
+    }
   });
 
   test('Signieren scheitert (Attrappe): deutsche Erklärung, unsignierte Datei und Skript bleiben, keine alte Datei bleibt liegen', nurUnix, async () => {

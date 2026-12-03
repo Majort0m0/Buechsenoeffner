@@ -71,7 +71,14 @@ Das Wichtigste auf einen Blick. Alles Weitere steht ausführlich in den Abschnit
 ### 1.1 Den Kurzbefehl am Mac bauen
 
 Der Kurzbefehl muss den Schul-Schlüssel kennen, sonst kann er die Karten nicht lesen. Deshalb wird
-er für Ihre Schule eigens gebaut:
+er für Ihre Schule eigens gebaut.
+
+**Woher kommt der Ordner `kurzbefehl`?** Auf der GitHub-Seite des Projekts unter **Releases** die
+Datei `ByCS-Kurzbefehl-bauen.zip` herunterladen und per Doppelklick entpacken. Darin liegen der
+Ordner `kurzbefehl` und eine kurze `LIESMICH.txt`. Meldet macOS beim Doppelklick auf die
+`.command`-Datei, dass sie nicht geöffnet werden kann: **Systemeinstellungen → Datenschutz &
+Sicherheit**, ganz nach unten scrollen, bei „Kurzbefehl bauen.command“ auf **„Dennoch öffnen“**
+klicken und noch einmal doppelt klicken.
 
 1. Öffnen Sie am Mac im Finder den Ordner `kurzbefehl` und klicken Sie doppelt auf
    **„Kurzbefehl bauen.command“**. Es öffnet sich ein Textfenster.
@@ -127,6 +134,13 @@ einem anderen Programm, kann es nicht nachfragen – dann signiert es nur mit de
 **Wenn das Signieren nicht klappt**, sagt das Programm das deutlich und nennt die üblichen Ursachen
 (kein Internet, nicht bei iCloud angemeldet, Dienst von Apple antwortet gerade nicht). Versuchen
 Sie es später einfach noch einmal mit demselben Befehl. Klappt es gar nicht, hilft Abschnitt 3.
+
+Liegt der Ordner auf einem **zweiten Laufwerk** (unter `/Volumes`, zum Beispiel einer externen
+Festplatte), darf macOS dort beim Signieren nichts speichern. Das Programm signiert deshalb in einem
+privaten Zwischenordner im Benutzerbereich und kopiert die fertige Datei danach in `dist`. Der
+Zwischenordner wird sofort wieder gelöscht. Erscheint trotzdem „… couldn’t be saved in the folder
+…“, den Ordner in den eigenen Benutzerordner kopieren (zum Beispiel nach „Dokumente“) und dort
+noch einmal starten.
 
 ### 1.2 Den Kurzbefehl auf die iPads bringen
 
@@ -521,6 +535,8 @@ Zusätzlich am Mac geprüft:
 - Der Befehl `shortcuts sign` signiert die Datei. Die signierte Datei wurde wieder ausgepackt: Ihre
   Aktionen sind unverändert. (Diese Prüfung braucht Apple und läuft nur auf Wunsch:
   `BYCS_SIGNIER_TEST=1 npm test`.)
+- Signieren mit Ausgabe auf einem zweiten Laufwerk (am 3. Dezember 2026 mit einem Wegwerf-Schlüssel
+  ausprobiert): Direkt dorthin verweigert macOS das Speichern, über den Zwischenordner klappt es.
 - Ein Blick in den Programmcode der Scan-Aktion zeigt: Sie stellt dieselben Anforderungen wie die
   Aktion „Foto aufnehmen“ – sie braucht eine normale Bildschirm-Oberfläche. Das spricht dafür, dass
   sie auch aus dem Teilen-Menü heraus die Kamera öffnen kann. Ein Beweis ist es nicht.

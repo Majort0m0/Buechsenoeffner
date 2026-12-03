@@ -20,7 +20,9 @@
 // Terminals stehen.
 
 import { spawn } from 'node:child_process';
-import { chmod, mkdir, open, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, mkdtemp, open, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
@@ -177,16 +179,42 @@ async function istSignierteDatei(datei) {
  */
 export async function signiere({ eingabe, ausgabe, programm = process.env.BYCS_KURZBEFEHL_SIGNIERPROGRAMM || '/usr/bin/shortcuts', zeitMs = Number(process.env.BYCS_KURZBEFEHL_SIGNIER_ZEIT_MS) || SIGNIER_ZEIT_MS }) {
   await rm(ausgabe, { force: true });
-  const lauf = await fuehreAus(programm, ['sign', '--mode', 'anyone', '--input', eingabe, '--output', ausgabe], zeitMs);
-  if (lauf.gestartet && lauf.code === 0 && await istSignierteDatei(ausgabe)) {
-    await chmod(ausgabe, 0o600).catch(() => {});
-    return { ok: true };
+  // „shortcuts sign“ schreibt über einen abgeschotteten Dienst von macOS. Der darf nicht überall
+  // schreiben – zum Beispiel nicht auf ein zweites Laufwerk unter /Volumes („… couldn’t be saved in
+  // the folder …“). Deshalb wird in einem privaten Zwischenordner im Benutzerbereich signiert (nur für
+  // diesen Benutzer lesbar) und die fertige Datei erst danach an ihren Platz kopiert. Der
+  // Zwischenordner wird in jedem Fall wieder gelöscht – er enthält den Schul-Schlüssel.
+  let zwischen = null;
+  let lauf;
+  let ok = false;
+  try {
+    zwischen = await mkdtemp(path.join(tmpdir(), 'bycs-kurzbefehl-'));
+    await chmod(zwischen, 0o700).catch(() => {});
+    const ein = path.join(zwischen, 'unsigniert.shortcut');
+    const aus = path.join(zwischen, 'signiert.shortcut');
+    await copyFile(eingabe, ein);
+    await chmod(ein, 0o600).catch(() => {});
+    lauf = await fuehreAus(programm, ['sign', '--mode', 'anyone', '--input', ein, '--output', aus], zeitMs);
+    if (lauf.gestartet && lauf.code === 0 && await istSignierteDatei(aus)) {
+      await copyFile(aus, ausgabe);
+      await chmod(ausgabe, 0o600).catch(() => {});
+      ok = await istSignierteDatei(ausgabe);
+    }
+  } catch (fehler) {
+    // fuehreAus() wirft nie – hier ging das Anlegen des Zwischenordners oder ein Kopieren schief
+    lauf = { gestartet: false, code: null, grund: 'ZWISCHENORDNER', ausgabe: String(fehler?.message ?? fehler).split('\n')[0] };
+  } finally {
+    if (zwischen) await rm(zwischen, { recursive: true, force: true }).catch(() => {});
   }
+  if (ok) return { ok: true };
   await rm(ausgabe, { force: true });
 
   const zeilen = [];
   let grund;
-  if (!lauf.gestartet) {
+  if (lauf.grund === 'ZWISCHENORDNER') {
+    grund = 'ZWISCHENORDNER';
+    zeilen.push('Der Zwischenordner zum Signieren ließ sich nicht anlegen oder die signierte Datei nicht an ihren Platz kopieren.');
+  } else if (!lauf.gestartet) {
     grund = 'KEIN_PROGRAMM';
     zeilen.push('Der Befehl „shortcuts“ wurde auf diesem Computer nicht gefunden. Signieren geht nur auf einem Mac (macOS 12 oder neuer).');
   } else if (lauf.grund === 'ZEIT') {
@@ -200,7 +228,12 @@ export async function signiere({ eingabe, ausgabe, programm = process.env.BYCS_K
     zeilen.push('Der Befehl „shortcuts sign“ hat einen Fehler gemeldet.');
   }
   if (lauf.ausgabe) zeilen.push(`Meldung des Befehls: ${lauf.ausgabe.replace(/\s+/g, ' ').slice(0, 500)}`);
-  if (grund !== 'KEIN_PROGRAMM') {
+  if (grund === 'FEHLER' && /couldn.t be saved|konnte nicht gesichert|konnte nicht gespeichert/i.test(lauf.ausgabe ?? '')) {
+    zeilen.push(
+      'macOS hat das Speichern der signierten Datei verweigert. Bitte den Ordner „kurzbefehl“ in den',
+      'eigenen Benutzerordner kopieren (zum Beispiel nach „Dokumente“) und dort noch einmal starten.',
+    );
+  } else if (grund !== 'KEIN_PROGRAMM' && grund !== 'ZWISCHENORDNER') {
     zeilen.push(
       'Zum Signieren braucht der Mac eine Verbindung zu Apple. Die häufigsten Ursachen:',
       '  - keine Internetverbindung (oder ein Schulnetz, das Apple-Dienste sperrt),',
@@ -453,7 +486,9 @@ export async function kommandozeile(argumente, { aus: ausRoh = console.log, fehl
   return signatur.ok || signatur.grund === 'NICHT_VERSUCHT' ? 0 : 3;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Vergleich der echten Pfade: Liegt der Ordner hinter einem Verweis (z. B. /var -> /private/var), soll das Programm trotzdem laufen.
+const echterPfad = (p) => { try { return realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && echterPfad(process.argv[1]) === echterPfad(fileURLToPath(import.meta.url))) {
   // Rückfragen gibt es nur, wenn ein Mensch am Terminal sitzt – nicht, wenn ein anderes Programm dieses hier startet.
   let frage = null;
   if (process.stdin.isTTY && process.stdout.isTTY) {

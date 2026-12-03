@@ -15,6 +15,7 @@ listen/
 kurzbefehl/dist/*
 !kurzbefehl/dist/LIESMICH.txt
 *.shortcut
+kurzbefehl/paket/
 
 # --- Abhängigkeiten und Build-Ergebnisse ---
 node_modules/

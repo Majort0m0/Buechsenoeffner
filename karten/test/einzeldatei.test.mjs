@@ -23,7 +23,7 @@ import { oeffneListe, zugangAusEintrag } from '../../shared/bycs-liste.js';
 import { BILDZEICHEN } from '../../shared/bildzeichen.js';
 import {
   ENGINES, MAX, starteFremdfalle, beobachteFehler, geheZu, erzeugeSchluessel, ladeSchluessel, fuelleEinzelkarte, ladeListe,
-  bogenFertig, leseQrVonSeite, leseQrAusPng, qrPng,
+  bogenFertig, leseQrVonSeite, leseQrAusPng, qrPng, listenTabelle,
 } from './hilfe.mjs';
 
 const NAME = 'ByCS-Kartengenerator.html';
@@ -181,6 +181,59 @@ function videoAusBild(png, breite = 640, hoehe = 480, bilder = 6) {
   const farbe = Buffer.alloc(breite * hoehe / 2, 128);
   const einBild = Buffer.concat([Buffer.from('FRAME\n', 'latin1'), hell, farbe]);
   return Buffer.concat([Buffer.from(`YUV4MPEG2 W${breite} H${hoehe} F10:1 Ip A1:1 C420jpeg\n`, 'latin1'), ...Array.from({ length: bilder }, () => einBild)]);
+}
+
+/**
+ * Die Tabelle der Klassenliste in der Einzeldatei: einzelne Karte sammeln, eine Zeile eintippen, ein Bildzeichen aus den 50
+ * wählen (Bilder als data:-Adressen), Passwörter zeigen und verbergen, als CSV speichern, drucken.
+ * Prüft unterwegs alles, was die Lehrkraft sieht; Regelverstöße, Konsole und Speicher prüft der Aufrufer.
+ */
+async function editorAblauf(page, foto, schluessel) {
+  await ladeSchluessel(page, schluessel);
+  await fuelleEinzelkarte(page, { name: 'Lena von der Heide', klasse: '4b', kennung: 'lena.heide', passwort: 'Pässwört-€-2' });
+  await page.click('#einzel-zur-liste');
+  assert.equal(await page.innerText('#einzel-sammlung-text'), 'In der Klassenliste: 1 Karte.');
+  await page.click('#einzel-sammlung button');
+  assert.equal(await page.evaluate(() => document.body.dataset.tab), 'liste');
+  await page.click('#liste-zeile-neu');
+  for (const [i, text] of ['Ben', 'Bär', '4b', 'ben.baer', 'Pw-Ben-2'].entries()) {
+    if (i) await page.keyboard.press('Tab');
+    await page.keyboard.type(text);
+  }
+  assert.deepEqual((await listenTabelle(page)).map((z) => [z.zeile, z.name, z.klasse, z.kennung, z.passwort, z.pruefung]), [
+    ['2', 'Lena von der Heide', '4b', 'lena.heide', 'vorhanden', 'in Ordnung'],
+    ['3', 'Ben Bär', '4b', 'ben.baer', 'vorhanden', 'in Ordnung'],
+  ]);
+  // Bildzeichen wählen: alle 50 Bilder kommen aus der Datei selbst
+  await page.click('#liste-tabelle tr:nth-child(2) .bildknopf');
+  await page.waitForFunction(() => {
+    const bilder = Array.from(document.querySelectorAll('#bildwahl-raster img'));
+    return bilder.length === 50 && bilder.every((b) => b.complete && b.naturalWidth > 0);
+  }, null, { timeout: 15000 });
+  assert.ok((await page.$$eval('#bildwahl-raster img', (b) => b.map((x) => x.getAttribute('src')))).every((src) => src.startsWith(SVG_PRAEFIX)));
+  await page.click('#bildwahl-raster button[aria-label="Eule"]');
+  assert.equal((await listenTabelle(page))[1].bild, 'Eule');
+  // Passwörter: verdeckt – zeigen – verbergen
+  const verdeckt = () => page.$$eval('#liste-tabelle input[data-feld="passwort"]', (f) => f.map((x) => x.type === 'password' || getComputedStyle(x).webkitTextSecurity === 'disc'));
+  assert.deepEqual(await verdeckt(), [true, true]);
+  await page.click('#liste-passwoerter-zeigen');
+  assert.deepEqual(await verdeckt(), [false, false]);
+  await page.click('#liste-passwoerter-zeigen');
+  assert.deepEqual(await verdeckt(), [true, true]);
+  // als CSV speichern
+  const csv = await herunterladen(page, '#liste-csv-speichern');
+  assert.equal(csv.name, 'Klassenliste mit Bildzeichen.csv');
+  const zeilen = new TextDecoder('utf-8', { fatal: true }).decode(csv.bytes.subarray(3)).split('\r\n');
+  assert.deepEqual([...csv.bytes.subarray(0, 3)], [0xEF, 0xBB, 0xBF]);
+  assert.equal(zeilen[0], 'Vorname;Nachname;Klasse;Kennung;Passwort;Bildzeichen');
+  assert.match(zeilen[1], /^Lena;von der Heide;4b;lena\.heide;Pässwört-€-2;[^;]+$/);
+  assert.equal(zeilen[2], 'Ben;Bär;4b;ben.baer;Pw-Ben-2;Eule');
+  // drucken: zwei Karten mit QR-Code und Bild
+  await page.click('#liste-weiter');
+  await bogenFertig(page, '[data-karten="2"]');
+  assert.equal(await page.$$eval('#druckbereich .karte img', (b) => b.filter((x) => x.complete && x.naturalWidth > 0).length), 2);
+  const qr = await leseQrVonSeite(foto, page.locator('#druckbereich .karte').first().locator('.karte-qr svg'));
+  assert.deepEqual(await original.entschluesseln(qr, schluessel), { u: 'lena.heide', p: 'Pässwört-€-2' });
 }
 
 /** Verdeckt die Meldung "startet nicht" die Bedienelemente? */
@@ -353,6 +406,19 @@ for (const [engineName, engine] of ENGINES) {
         await context.close();
       });
 
+      test(`${titel}: Klassenliste in der Seite bearbeiten und einzelne Karten sammeln (Tabelle, Bildzeichen-Auswahl, CSV, Druck) – ohne Regelverstoß, ohne Konsolenfehler, ohne Anfrage nach außen, nichts im Browser-Speicher`, async () => {
+        const vorherFalle = falle.gesehen.length;
+        const { context, page, fehler, foto, fremde } = await oeffne(browser, url());
+        await editorAblauf(page, foto, original.neuerSchluessel());
+        assert.deepEqual(fehler, [], 'keine Fehler in der Konsole');
+        assert.deepEqual(ohneWebKitStil(await page.evaluate(() => window.__verstoesse)), [], 'kein Verstoß gegen die Regeln der Seite');
+        assert.deepEqual(fremde(), [], 'keine Anfrage außer der Datei selbst');
+        assert.deepEqual(falle.gesehen.slice(vorherFalle), []);
+        const stand = await speicherStand(page);
+        assert.ok(leer(stand), `nichts im Browser-Speicher: ${JSON.stringify(stand)}`);
+        await context.close();
+      });
+
       test(`${titel}: Die Regeln der Seite wirken – kein fremder oder eingeschleuster Programmtext, keine Verbindung, nicht einmal zur eigenen Datei`, async () => {
         // Diese Seite löst absichtlich Verstöße aus; deshalb wird hier nicht geprüft, ob die Konsole leer bleibt.
         const { context, page } = await oeffne(browser, url());
@@ -486,6 +552,36 @@ for (const [engineName, engine] of ENGINES) {
         assert.deepEqual(await original.entschluesseln(qrText, schluessel), { u: MAX.kennung, p: MAX.passwort });
         assert.deepEqual(fehler, []);
         assert.deepEqual(abgelehnt.filter((a) => a !== `${HOMEPAGE}/favicon.ico`), [], 'die Seite hat nur sich selbst angefragt');
+      } finally {
+        await context.close();
+      }
+    });
+
+    test('Schul-Homepage mit eigener Adresse (https://…): Klassenliste bearbeiten und einzelne Karten sammeln – ohne Regelverstoß, nichts im Browser-Speicher', async () => {
+      const HOMEPAGE = 'https://homepage.schule.invalid';
+      const context = await browser.newContext({ locale: 'de-DE', deviceScaleFactor: 3, viewport: { width: 1200, height: 900 } });
+      try {
+        const abgelehnt = [];
+        await context.route('**/*', async (route) => {
+          const adresse = new URL(route.request().url());
+          if (adresse.origin === HOMEPAGE && adresse.pathname === `${UNTERORDNER}${NAME}`) {
+            return route.fulfill({ status: 200, contentType: 'text/html', body: readFileSync(DATEI) });
+          }
+          abgelehnt.push(adresse.href);
+          return route.abort();
+        });
+        await context.addInitScript(sammleVerstoesse);
+        const page = await context.newPage();
+        const { fehler, foto } = beobachteFehler(page);
+        await page.goto(`${HOMEPAGE}${UNTERORDNER}${NAME}`);
+        await page.waitForFunction(() => document.documentElement.dataset.app === 'bereit');
+        assert.equal(await page.evaluate(() => location.protocol), 'https:');
+        await editorAblauf(page, foto, original.neuerSchluessel());
+        assert.deepEqual(fehler, []);
+        assert.deepEqual(ohneWebKitStil(await page.evaluate(() => window.__verstoesse)), [], 'kein Verstoß gegen die Regeln der Seite');
+        assert.deepEqual(abgelehnt.filter((a) => a !== `${HOMEPAGE}/favicon.ico`), [], 'die Seite hat nur sich selbst angefragt');
+        const stand = await speicherStand(page);
+        assert.ok(leer(stand), `nichts im Browser-Speicher: ${JSON.stringify(stand)}`);
       } finally {
         await context.close();
       }

@@ -297,6 +297,7 @@ describe('Anmeldung mit der Karte', () => {
     assert.equal(stand.art, 'fehler');
     assert.match(stand.meldung, /Ungültige Kennung oder ungültiges Passwort/, 'der Grund von der Anmeldeseite wird genannt');
     assert.match(stand.meldung, /kein zweiter Versuch/);
+    assert.equal((await lauf.einblick()).herkunft, 'karte');
     assert.match(await lauf.start.textContent('#meldung-anmeldung'), /nicht angenommen.*Ungültige Kennung/);
     assert.equal(await lauf.start.getAttribute('#meldung-anmeldung', 'data-art'), 'fehler');
     assert.equal(await lauf.start.textContent('#knopf-abmelden'), 'ByCS-Fenster schließen', 'nach einer Ablehnung heißt der Knopf nicht „Nächste Karte“');

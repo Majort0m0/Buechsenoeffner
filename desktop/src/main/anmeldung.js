@@ -83,10 +83,28 @@ function fehlerseiteText(seitenMeldung) {
   return `${grund} Das Programm schickt die Anmeldung nicht noch einmal ab. Bitte ${KNOPF_SCHLIESSEN} wählen und die Karte danach noch einmal scannen. Erscheint die Meldung wieder, bitte die Lehrkraft fragen.`;
 }
 
-function abgelehntText(seitenMeldung) {
+/**
+ * Kennungen der frei erfundenen Konten aus der Beispiel-Klassenliste des Kartengenerators
+ * (karten/webapp/js/csv.js, BEISPIEL_ZEILEN – ein Test hält beide Listen gleich). Mit ihnen kann sich niemand
+ * anmelden; wer damit ausprobiert, soll das klar gesagt bekommen statt „Bitte die Lehrkraft fragen“.
+ */
+export const BEISPIEL_KENNUNGEN = Object.freeze(['mia.musterfrau', 'ben.beispiel', 'juergen.muessig', 'cagla.oezdemir', 'lena.vonderheide', 'tom.tester']);
+export const istBeispielKonto = (kennung) => BEISPIEL_KENNUNGEN.includes(String(kennung ?? '').trim().toLowerCase());
+
+/**
+ * @param {string} seitenMeldung Fehlermeldung der Anmeldeseite (falls erkannt)
+ * @param {{ herkunft?: 'karte'|'bildzeichen', beispielKonto?: boolean }} [opt]
+ */
+function abgelehntText(seitenMeldung, { herkunft = 'karte', beispielKonto = false } = {}) {
+  if (beispielKonto) {
+    return `ByCS hat die Anmeldung nicht angenommen${seitenMeldung ? `: „${seitenMeldung}“` : '.'} Das ist ein frei erfundenes Konto aus der `
+      + 'Beispiel-Liste des Kartengenerators – damit kann sich niemand anmelden. Für einen echten Test bitte ein echtes Konto '
+      + 'in die Liste eintragen.';
+  }
+  const wo = herkunft === 'bildzeichen' ? 'in der PC-Liste' : 'auf der Karte';
   const grund = seitenMeldung
     ? `ByCS hat die Anmeldung nicht angenommen: „${seitenMeldung}“`
-    : 'ByCS hat die Anmeldung nicht angenommen. Vermutlich stimmen Kennung oder Passwort auf der Karte nicht (mehr).';
+    : `ByCS hat die Anmeldung nicht angenommen. Vermutlich stimmen Kennung oder Passwort ${wo} nicht (mehr).`;
   return `${grund} ${TEXTE.KEIN_ZWEITER_VERSUCH} Bitte die Lehrkraft fragen.`;
 }
 
@@ -308,7 +326,7 @@ export function erstelleAnmeldung({ BrowserWindow, session, umgebung, beiAenderu
     const lage = await liesLage(wc);
     if (aktuell !== a) return;
     if (a.phase === 'ABGESCHICKT' || a.phase === 'KEINE_ANTWORT' || a.phase === 'ZWISCHENSCHRITT') {
-      if (lage.formular) setze(a, 'ABGELEHNT', 'fehler', abgelehntText(lage.fehler));
+      if (lage.formular) setze(a, 'ABGELEHNT', 'fehler', abgelehntText(lage.fehler, { herkunft: a.herkunft, beispielKonto: a.beispielKonto }));
       else if (a.phase === 'ZWISCHENSCHRITT') { /* ByCS fragt weiter etwas – das Kind macht im ByCS-Fenster weiter */ }
       else if (lage.fehler) setze(a, 'FEHLER', 'fehler', fehlerseiteText(lage.fehler));
       else setze(a, 'ZWISCHENSCHRITT', 'info', TEXTE.ZWISCHENSCHRITT);
@@ -376,8 +394,9 @@ export function erstelleAnmeldung({ BrowserWindow, session, umgebung, beiAenderu
    * Öffnet das ByCS-Fenster für eine gescannte Karte.
    * @param {{u: string, p: string}} daten Zugangsdaten (werden hier übernommen; der Aufrufer behält nichts)
    * @param {{url: string, name: string}} ziel
+   * @param {{ herkunft?: 'karte'|'bildzeichen' }} [opt] woher die Zugangsdaten kommen (nur für die Meldungen)
    */
-  function starte(daten, ziel) {
+  function starte(daten, ziel, { herkunft = 'karte' } = {}) {
     if (aktuell) throw new Error('Es ist bereits ein ByCS-Fenster geöffnet.');
     if (!daten || typeof daten.u !== 'string' || typeof daten.p !== 'string' || !daten.u || !daten.p) {
       throw new Error('Zugangsdaten fehlen.');
@@ -407,6 +426,8 @@ export function erstelleAnmeldung({ BrowserWindow, session, umgebung, beiAenderu
       haupt,
       fenster: new Set([haupt]),
       daten: { u: daten.u, p: daten.p },
+      herkunft: herkunft === 'bildzeichen' ? 'bildzeichen' : 'karte',
+      beispielKonto: istBeispielKonto(daten.u),
       eingefuegt: false,
       eingefuegtInDokument: -1,
       dokumentNr: 0,
@@ -487,6 +508,7 @@ export function erstelleAnmeldung({ BrowserWindow, session, umgebung, beiAenderu
       eingefuegt: aktuell.eingefuegt,
       datenImSpeicher: aktuell.daten !== null,
       fenster: aktuell.fenster.size,
+      herkunft: aktuell.herkunft,
     } : null),
     aktuelleSitzung: () => (aktuell ? aktuell.ses : null),
     aktuellesFenster: () => (aktuell ? aktuell.haupt : null),

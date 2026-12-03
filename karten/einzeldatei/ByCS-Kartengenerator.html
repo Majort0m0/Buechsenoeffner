@@ -19,7 +19,7 @@
        QR-Erzeugung: qrcode-generator 2.0.4, Copyright (c) 2009 Kazuhiko Arase, MIT-Lizenz.
        Die vollständigen Lizenztexte stehen im Fuß der Seite unter „Lizenztexte“.
   -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kOTsFowhb+s5dImXcbec9jjuVJUchEpsPJt7QzB0kRk=' 'sha256-LakDxsX8+5ibLtrnkdWQZ3/1UiJ/zfCQ5K6qGakOuPI='; style-src 'sha256-effjV2jdwLwJdJNrDtOCtRmq+Zk5JpvFwBOkJSWiRHE='; img-src data: blob:; media-src 'none'; manifest-src data:; worker-src 'none'; connect-src 'none'; font-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kOTsFowhb+s5dImXcbec9jjuVJUchEpsPJt7QzB0kRk=' 'sha256-udOooJlxEviXEHBNohqmWwiXm37jjk0ffl+LU70Dpsc='; style-src 'sha256-zktpjPJBp2WUVz2GZhMz4m5snJXyfX6iMgHCmxl5dk8='; img-src data: blob:; media-src 'none'; manifest-src data:; worker-src 'none'; connect-src 'none'; font-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
@@ -377,6 +377,76 @@ img.klein-bild { display: inline-block; width: 28px; height: 28px; vertical-alig
 .tabelle .leer { color: var(--rot); font-style: italic; }
 .tabelle select { min-width: 13em; }
 .tabelle td.bild-zelle { white-space: nowrap; }
+
+/* Liste in der Seite bearbeiten: eine Zeile je Kind, Eingabefelder statt Text */
+.selbst-eintragen { margin: 14px 0; }
+.speicher-hinweis { margin-top: -6px; }
+.editor-kopf { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 20px 0 6px; }
+.editor-kopf h3 { margin: 0; }
+.tabelle.editor th, .tabelle.editor td { padding: 5px 6px; vertical-align: middle; }
+.tabelle.editor td.zahl { padding-left: 10px; }
+.tabelle.editor td.pruefung { min-width: 12em; padding: 6px 10px; font-size: 0.9rem; }
+.tabelle.editor input[type="text"] {
+  font-size: 16px; /* nicht kleiner – sonst zoomt das iPad beim Antippen */
+  width: 7em;
+  padding: 6px 7px;
+  border-width: 1px;
+  border-radius: 6px;
+}
+.tabelle.editor input[data-feld="klasse"] { width: 4em; }
+.tabelle.editor input[data-feld="kennung"] { width: 10em; font-family: var(--festbreit); font-size: 15px; }
+.tabelle.editor input[data-feld="name"] { width: 13em; }
+.tabelle.editor tr.mit-fehler input { border-color: #d9a39e; }
+.bildknopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 0.92rem;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  background: var(--flaeche);
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bildknopf:hover { border-color: var(--blau); background: var(--blau-hell); }
+.bildknopf.automatisch { color: var(--grau); font-style: italic; }
+.bildknopf.unbekannt { color: var(--rot); border-color: var(--rot); font-style: italic; }
+.bildknopf .klein { font-style: normal; }
+
+/* Auswahl eines Bildzeichens für eine Zeile: über der Seite, nicht im Druck (der zeigt nur den Druckbogen) */
+.bildwahl-ebene {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 30, 50, 0.45);
+}
+.bildwahl-fenster {
+  background: var(--flaeche);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  width: 100%;
+  max-width: 600px;
+  max-height: 100%;
+  overflow: auto;
+  box-shadow: 0 10px 40px rgba(15, 30, 50, 0.35);
+}
+.bildwahl-fenster .bildraster { max-width: none; }
+
+/* Einzelne Karte: Die Vorschau bleibt neben dem (langen) Formular stehen – auch unter dem Reiter-Balken nicht verdeckt */
+@media (min-width: 800px) and (min-height: 640px) {
+  .vorschau-kasten { position: sticky; top: 76px; }
+}
+
+/* Einzelne Karte: wie viele Karten in der Klassenliste gesammelt sind */
+.sammlung { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 12px; background: var(--blau-hell); border-radius: 10px; }
 
 .bild-kasten h3 { font-size: 1rem; margin-top: 18px; }
 #liste-pc-bezeichnung { max-width: 22em; }
@@ -13386,6 +13456,7 @@ var KARTENBREITE_PX = 85 * 96 / 25.4;
 var stand = 0;
 var geheZuBereich = () => {
 };
+var zurListe = () => ({ ok: false, meldung: "Die Klassenliste ist nicht bereit." });
 function platzhalter(text, knopfText, ziel) {
   return el(
     "div",
@@ -13475,8 +13546,15 @@ function baueRaster() {
   }, bildElement(b.nr))));
   zeigeBildwahl();
 }
-function init2({ geheZu: geheZu2 }) {
+function zeigeSammlung() {
+  const anzahl = zustand.liste.length;
+  const mitFehler = anzahl - druckbareListe().length;
+  $("#einzel-sammlung").hidden = anzahl === 0;
+  $("#einzel-sammlung-text").textContent = anzahl === 0 ? "" : `In der Klassenliste: ${anzahl} ${anzahl === 1 ? "Karte" : "Karten"}${mitFehler ? ` (${mitFehler} mit Fehler – bitte dort ansehen)` : ""}.`;
+}
+function init2({ geheZu: geheZu2, fuegeZurListeHinzu }) {
   geheZuBereich = geheZu2;
+  if (fuegeZurListeHinzu) zurListe = fuegeZurListeHinzu;
   const plane = entprellt(zeichne, 120);
   const felder = Object.fromEntries(FELDER.map((name) => [name, $(`#einzel-${name}`)]));
   for (const name of FELDER) {
@@ -13486,8 +13564,8 @@ function init2({ geheZu: geheZu2 }) {
     });
   }
   const schalter = verbindeAnzeigeSchalter($("#einzel-passwort-zeigen"), felder.passwort);
-  $("#einzel-leeren").addEventListener("click", () => {
-    for (const name of FELDER) {
+  const leere = (namen) => {
+    for (const name of namen) {
       felder[name].value = "";
       zustand.einzel[name] = "";
     }
@@ -13496,6 +13574,27 @@ function init2({ geheZu: geheZu2 }) {
     schalter.verbergen();
     melde("einzel");
     felder.name.focus();
+  };
+  $("#einzel-leeren").addEventListener("click", () => {
+    zeigeMeldung($("#einzel-liste-status"), "");
+    leere(FELDER);
+  });
+  $("#einzel-zur-liste").addEventListener("click", () => {
+    if (!einzelErgibtKarte()) return;
+    const ergebnis = zurListe({ ...zustand.einzel });
+    const status3 = $("#einzel-liste-status");
+    if (!ergebnis.ok) {
+      zeigeMeldung(status3, ergebnis.meldung, "fehler");
+      return;
+    }
+    const name = zustand.einzel.name.trim() || zustand.einzel.kennung.trim();
+    const teile = [
+      `„${name}“ steht jetzt in der Klassenliste (Zeile ${ergebnis.zeile}).`,
+      "Die Felder sind frei für die nächste Karte; die Klasse bleibt stehen."
+    ];
+    if (ergebnis.doppeltIn) teile.push(`Achtung: Diese Kennung steht schon in Zeile ${ergebnis.doppeltIn} – die neue Zeile ist dort als doppelt markiert.`);
+    zeigeMeldung(status3, teile.join(" "), ergebnis.doppeltIn ? "warnung" : "ok");
+    leere(["name", "kennung", "passwort"]);
   });
   const wahl = $("#einzel-bild-wahl");
   wahl.addEventListener("toggle", () => {
@@ -13509,6 +13608,8 @@ function init2({ geheZu: geheZu2 }) {
     geheZu2("drucken");
   });
   beiAenderung((thema) => {
+    if (thema === "liste") zeigeSammlung();
+    if (thema === "einzel") $("#einzel-zur-liste").disabled = !einzelErgibtKarte();
     if (thema !== "einzel" && thema !== "schluessel" && thema !== "druck" && thema !== "liste") return;
     veraltet();
     plane();
@@ -14162,6 +14263,42 @@ function pcListenDateiname(kinder, schluesselKennung2, jetzt = /* @__PURE__ */ n
   const datum = `${jetzt.getFullYear()}-${String(jetzt.getMonth() + 1).padStart(2, "0")}-${String(jetzt.getDate()).padStart(2, "0")}`;
   return `PC-Liste ${klasse || datum} (${dateinamenTeil(schluesselKennung2, 8)}).bycsliste`;
 }
+var SPALTEN_TITEL = Object.freeze({
+  vorname: "Vorname",
+  nachname: "Nachname",
+  name: "Name",
+  klasse: "Klasse",
+  kennung: "Kennung",
+  passwort: "Passwort",
+  bild: BILD_SPALTE
+});
+var NEUE_LISTE_ROLLEN = Object.freeze(["vorname", "nachname", "klasse", "kennung", "passwort", "bild"]);
+function neueListe() {
+  const zuordnung = leereZuordnung();
+  NEUE_LISTE_ROLLEN.forEach((rolle, i) => {
+    zuordnung[rolle] = i;
+  });
+  return { trennzeichen: ";", zeilen: [NEUE_LISTE_ROLLEN.map((rolle) => SPALTEN_TITEL[rolle])], kopfIndex: 0, zuordnung };
+}
+function teileName(name) {
+  const text = einzeilig(String(name ?? ""));
+  const i = text.indexOf(" ");
+  return i < 0 ? { vorname: text, nachname: "" } : { vorname: text.slice(0, i), nachname: text.slice(i + 1) };
+}
+var BEISPIEL_TEXT = "Das sind erfundene Beispiel-Konten. Damit können Sie Karten, Bildzeichen und PC-Liste ausprobieren – anmelden kann man sich damit nicht. Für einen echten Test tragen Sie eine Zeile mit einem echten Konto ein.";
+var BEISPIEL_KENNUNGEN = new Set(BEISPIEL_ZEILEN.slice(1).map((zeile) => zeile[3].toLowerCase()));
+function istBeispielKennung(kennung) {
+  return BEISPIEL_KENNUNGEN.has(String(kennung ?? "").trim().toLowerCase());
+}
+function dateinameListe(originalName) {
+  const name = String(originalName ?? "");
+  const endung = (/\.(csv|txt|tsv)$/i.exec(name)?.[0] ?? ".csv").toLowerCase();
+  const basis = dateinamenTeil(name.replace(/\.(csv|txt|tsv)$/i, ""));
+  return `${basis || "Klassenliste"}${endung}`;
+}
+function listeAlsCsv({ zeilen, trennzeichen }) {
+  return mitBom(schreibeCsv(zeilen, trennzeichen));
+}
 
 // webapp/js/bycs-liste.js
 var PREFIX_LISTE = "BYCSLISTE1:";
@@ -14236,12 +14373,26 @@ async function erstelleListe(kinder, schluessel, { erstellt = (/* @__PURE__ */ n
 var quelle = null;
 var fehler2 = (text) => zeigeMeldung($("#liste-fehler"), text, "fehler");
 var NUR_BILD = "In der Zwischenablage ist nur ein Bild der Tabelle angekommen, aber kein Text. Bitte speichern Sie die Tabelle als „CSV UTF-8“ und wählen Sie die Datei oben mit „Datei auswählen …“ aus.";
+var FELD_TITEL = { vorname: "Vorname", nachname: "Nachname", name: "Name", klasse: "Klasse", kennung: "Kennung", passwort: "Passwort" };
+var istLeereZeile = (zeile) => zeile.every((f) => String(f ?? "").trim() === "");
+var mehrzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+function zeilenText2(nummern) {
+  if (nummern.length === 1) return `Zeile ${nummern[0]}`;
+  if (nummern.length > 12) return `Zeilen ${nummern.slice(0, 10).join(", ")} und ${nummern.length - 10} weiteren`;
+  return `Zeilen ${nummern.slice(0, -1).join(", ")} und ${nummern[nummern.length - 1]}`;
+}
 function lesefehlerText(e) {
   return e instanceof ListenFehler ? e.message : "Die Liste konnte nicht gelesen werden. Bitte prüfen Sie, ob es eine CSV-Datei ist.";
 }
 function meldeFertig() {
   const bereich = $("#tab-liste");
   bereich.dataset.stand = String(Number(bereich.dataset.stand ?? 0) + 1);
+}
+function darfVerwerfen(frage) {
+  if (!quelle?.geaendert) return true;
+  return window.confirm(`Sie haben die Liste geändert und noch nicht als CSV gespeichert. Diese Änderungen gehen dabei verloren.
+
+${frage}`);
 }
 function scheitere(meldung) {
   const hatteListe = quelle !== null;
@@ -14271,11 +14422,12 @@ function ersteDatenzeile(zeilen) {
   const i = zeilen.findIndex((z) => z.some((f) => f.trim() !== ""));
   return i === -1 ? 0 : i;
 }
-function uebernimm2(ergebnis, name, { ausDatei = false } = {}) {
+function uebernimm2(ergebnis, name, { ausDatei = false, vonHand = false, inhaltZuruecksetzen = true } = {}) {
   fehler2("");
   quelle = {
     name,
     ausDatei,
+    vonHand,
     kodierung: ergebnis.kodierung,
     trennzeichen: ergebnis.trennzeichen,
     zeilen: ergebnis.zeilen,
@@ -14283,22 +14435,31 @@ function uebernimm2(ergebnis, name, { ausDatei = false } = {}) {
     kopfIndex: ergebnis.kopfIndex,
     zuordnung: { ...ergebnis.zuordnung },
     gruende: ergebnis.gruende,
-    gemerkt: /* @__PURE__ */ new Map(),
-    gespeichert: /* @__PURE__ */ new Map(),
+    leerGeladen: new WeakSet(ergebnis.zeilen.filter(istLeereZeile)),
+    angelegteSpalten: new Set(vonHand ? ergebnis.zeilen[0].keys() : []),
+    gemerkt: /* @__PURE__ */ new WeakMap(),
+    gespeichert: /* @__PURE__ */ new WeakMap(),
     bildGenutzt: false,
-    bildErgebnis: null
+    bildErgebnis: null,
+    pcListeErstellt: false,
+    geaendert: false
   };
-  zustand.optionen.inhalt = null;
+  if (inhaltZuruecksetzen) zustand.optionen.inhalt = null;
   zeigeMeldung($("#liste-csv-status"), "");
   zeigeMeldung($("#liste-pc-status"), "");
   $("#liste-pc-bezeichnung").value = "";
   $("#liste-zuordnung").open = !ergebnis.sicher;
+  $("#liste-bild").open = false;
   $("#liste-kopfzeile").checked = quelle.kopfIndex >= 0;
+  leereEditor();
   zeigeGruende();
   zeichneZuordnung();
   baue();
   $("#liste-ergebnis").hidden = false;
   $("#liste-einfuegen-kasten").open = false;
+}
+function starteNeueListe({ inhaltZuruecksetzen = true } = {}) {
+  uebernimm2({ ...neueListe(), kodierung: "", sicher: true, gruende: [] }, "selbst eingetragen", { vonHand: true, inhaltZuruecksetzen });
 }
 function zeigeGruende() {
   const kasten = $("#liste-gruende");
@@ -14350,7 +14511,7 @@ function zeichneZuordnung() {
     );
   }));
 }
-function baue() {
+function baue({ zumDruck = true } = {}) {
   const meldungen = pruefeZuordnung(quelle.zuordnung);
   const zuordnungFehler = $("#liste-zuordnung-fehler");
   if (meldungen.length) {
@@ -14361,37 +14522,49 @@ function baue() {
     zeigeMeldung(zuordnungFehler, "");
     zustand.liste = baueKarten(quelle.zeilen, quelle.kopfIndex, quelle.zuordnung);
   }
-  quelle.bildErgebnis = teileBildzeichenZu(zustand.liste, { gemerkt: quelle.gemerkt });
+  teileBilderZu();
   $("#liste-pc-status").dataset.art = "";
   zustand.listeMitBildzeichen = quelle.zuordnung.bild >= 0 && zustand.liste.some((k) => k.bildAngabe && k.bild);
   zaehleUngespeicherte();
   zustand.listenName = quelle.name;
-  if (druckbareListe().length) zustand.druckQuelle = "liste";
+  if (zumDruck && druckbareListe().length) zustand.druckQuelle = "liste";
   zeigeHinweise();
   zeichneTabelle();
   melde("liste");
 }
-function zaehleUngespeicherte() {
-  zustand.bildzeichenUngespeichert = druckbareListe().filter((k) => k.bildNeu && quelle.gespeichert.get(k.zeile) !== k.bild).length;
-}
-var bildAktiv = () => quelle !== null && (quelle.zuordnung.bild >= 0 || kartenInhalt("liste") !== "qr" || quelle.bildGenutzt);
-function bildZelle(k) {
-  const b = bildzeichen(k.bild);
-  if (b) {
-    return el(
-      "td",
-      { class: "bild-zelle" },
-      bildElement(b.nr, { klasse: "bildzeichen klein-bild" }),
-      " ",
-      b.name,
-      k.bildNeu ? el("span", { class: "klein", text: " (neu)" }) : null
-    );
+var rohVon = (k) => quelle.zeilen[k.zeile - 1];
+function teileBilderZu() {
+  const nachNummer = /* @__PURE__ */ new Map();
+  for (const k of zustand.liste) {
+    const frueher = quelle.gemerkt.get(rohVon(k));
+    if (frueher) nachNummer.set(k.zeile, frueher);
   }
-  if (k.bildAngabe) return el("td", { class: "leer", text: "unbekannt" });
-  return el("td", { text: "–" });
+  quelle.bildErgebnis = teileBildzeichenZu(zustand.liste, { gemerkt: nachNummer });
+  for (const k of zustand.liste) if (k.bildNeu) quelle.gemerkt.set(rohVon(k), k.bild);
+}
+function zaehleUngespeicherte() {
+  zustand.bildzeichenUngespeichert = druckbareListe().filter((k) => k.bildNeu && quelle.gespeichert.get(rohVon(k)) !== k.bild).length;
+}
+function bildAktiv() {
+  if (quelle === null) return false;
+  const spalteAusDatei = quelle.zuordnung.bild >= 0 && !quelle.angelegteSpalten.has(quelle.zuordnung.bild);
+  return spalteAusDatei || zustand.liste.some((k) => k.bildAngabe) || kartenInhalt("liste") !== "qr" || quelle.bildGenutzt || $("#liste-bild").open;
+}
+function zeigeBeispielWarnung() {
+  const kasten = $("#liste-beispiel-warnung");
+  const nummern = zustand.liste.filter((k) => istBeispielKennung(k.kennung)).map((k) => k.zeile);
+  if (!nummern.length) {
+    kasten.hidden = true;
+    kasten.replaceChildren();
+    return;
+  }
+  const wo = nummern.length === zustand.liste.length ? "Diese Liste enthält nur Konten aus der Beispiel-Datei." : `In ${zeilenText2(nummern)} ${nummern.length === 1 ? "steht ein Konto" : "stehen Konten"} aus der Beispiel-Datei.`;
+  kasten.hidden = false;
+  kasten.replaceChildren(el("p", {}, el("strong", { text: `Achtung: ${wo}` }), ` ${BEISPIEL_TEXT}`));
 }
 function zeichneTabelle() {
   const karten = zustand.liste;
+  const gueltig = pruefeZuordnung(quelle.zuordnung).length === 0;
   const mitBild = bildAktiv();
   const hinweiseVon = (k) => mitBild ? [...k.hinweise, ...k.bildHinweise] : k.hinweise;
   const gut = druckbareListe().length;
@@ -14399,13 +14572,14 @@ function zeichneTabelle() {
   const mitHinweis = karten.filter((k) => k.fehler.length === 0 && hinweiseVon(k).length > 0).length;
   $("#liste-info").textContent = [
     `Quelle: ${quelle.name}`,
-    `Zeichensatz: ${quelle.kodierung}`,
-    `Trennzeichen: ${TRENNZEICHEN_NAME[quelle.trennzeichen]}`,
+    ...quelle.vonHand ? [] : [`Zeichensatz: ${quelle.kodierung}`, `Trennzeichen: ${TRENNZEICHEN_NAME[quelle.trennzeichen]}`],
     `${karten.length} ${karten.length === 1 ? "Zeile" : "Zeilen"} mit Daten`
   ].join(" · ");
   const zusammenfassung = $("#liste-zusammenfassung");
-  if (!karten.length) {
+  if (!gueltig) {
     zeigeMeldung(zusammenfassung, "Noch keine Karten: Bitte ordnen Sie oben die Spalten zu.", "warnung");
+  } else if (!karten.length) {
+    zeigeMeldung(zusammenfassung, "Noch keine Karten: Tragen Sie unten in der Tabelle für jedes Kind mindestens Kennung und Passwort ein.", "warnung");
   } else if (!gut) {
     zeigeMeldung(zusammenfassung, "Keine Zeile ergibt eine Karte. Bitte prüfen Sie die Zuordnung der Spalten und die Tabelle unten.", "fehler");
   } else {
@@ -14414,28 +14588,401 @@ function zeichneTabelle() {
     zeigeMeldung(zusammenfassung, teile.join(" "), schlecht ? "warnung" : "ok");
   }
   $("#liste-weiter").disabled = gut === 0;
-  $("#liste-spalte-bild").hidden = !mitBild;
-  $("#liste-tabelle tbody").replaceChildren(...karten.map((k) => {
-    const hinweise = hinweiseVon(k);
-    const pruefung = el("td", {});
-    if (!k.fehler.length && !hinweise.length) pruefung.append(el("span", { class: "gut", text: "in Ordnung" }));
-    for (const f of k.fehler) pruefung.append(el("div", { class: "schlecht", text: `Fehler: ${f}` }));
-    for (const h of hinweise) pruefung.append(el("div", { class: "achtung", text: `Hinweis: ${h}` }));
-    return el(
-      "tr",
-      { class: k.fehler.length ? "mit-fehler" : hinweise.length ? "mit-hinweis" : "" },
-      el("td", { class: "zahl", text: String(k.zeile) }),
-      el("td", { text: k.name || "–" }),
-      el("td", { text: k.klasse || "–" }),
-      mitBild ? bildZelle(k) : null,
-      k.kennung ? el("td", { class: "fest", text: k.kennung }) : el("td", { class: "leer", text: "fehlt" }),
-      k.passwort ? el("td", { text: "vorhanden" }) : el("td", { class: "leer", text: "fehlt" }),
-      pruefung
-    );
-  }));
+  $("#liste-csv-speichern").disabled = !gueltig;
+  $("#liste-bild-csv-speichern").disabled = !gueltig || !karten.length;
+  $("#liste-ungespeichert").hidden = !quelle.geaendert;
+  $("#liste-neu").textContent = "Neue leere Liste anfangen";
+  zeigeBeispielWarnung();
+  zeichneEditor(gueltig, mitBild, hinweiseVon);
   zeichneBildKasten();
 }
-var mehrzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+var zeileElemente = /* @__PURE__ */ new WeakMap();
+var spaltenStand = "";
+var passwoerterOffen = false;
+var rueckgaengig = null;
+function editorFelder() {
+  const namen = ["vorname", "nachname", "name"].filter((r) => quelle.zuordnung[r] >= 0);
+  return [...namen.length ? namen : ["vorname", "nachname"], "klasse", "kennung", "passwort"];
+}
+function editorZeilen() {
+  const ergebnis = [];
+  for (let i = quelle.kopfIndex + 1; i < quelle.zeilen.length; i++) {
+    if (!quelle.leerGeladen.has(quelle.zeilen[i])) ergebnis.push(quelle.zeilen[i]);
+  }
+  return ergebnis;
+}
+function zellwert(roh, rolle) {
+  const i = quelle.zuordnung[rolle] ?? -1;
+  return i >= 0 ? String(roh[i] ?? "") : "";
+}
+function legeSpalteAn(rolle) {
+  const index = quelle.zeilen.reduce((max, z) => Math.max(max, z.length), 0);
+  if (quelle.kopfIndex >= 0) {
+    const kopf = quelle.zeilen[quelle.kopfIndex];
+    while (kopf.length < index) kopf.push("");
+    kopf[index] = SPALTEN_TITEL[rolle];
+  }
+  for (let i = quelle.kopfIndex + 1; i < quelle.zeilen.length; i++) {
+    const zeile = quelle.zeilen[i];
+    if (!istLeereZeile(zeile)) while (zeile.length <= index) zeile.push("");
+  }
+  quelle.zuordnung[rolle] = index;
+  quelle.angelegteSpalten.add(index);
+  zeichneZuordnung();
+  return index;
+}
+function setzeWert(roh, rolle, wert) {
+  let i = quelle.zuordnung[rolle] ?? -1;
+  if (i < 0) {
+    if (wert === "") return;
+    i = legeSpalteAn(rolle);
+  }
+  while (roh.length <= i) roh.push("");
+  roh[i] = wert;
+}
+function neueZeile() {
+  const breite = quelle.zeilen.reduce((max, z) => Math.max(max, z.length), 0);
+  const roh = new Array(breite).fill("");
+  quelle.zeilen.push(roh);
+  return roh;
+}
+function entferneZeile(index) {
+  quelle.zeilen.splice(index, 1);
+  if (quelle.kopfErkannt > index) quelle.kopfErkannt--;
+}
+function fuegeZeileEin(index, roh) {
+  quelle.zeilen.splice(index, 0, roh);
+  if (quelle.kopfErkannt >= index) quelle.kopfErkannt++;
+}
+function leereEditor() {
+  $("#liste-tabelle tbody").replaceChildren();
+  $("#liste-tabelle thead tr").replaceChildren();
+  zeileElemente = /* @__PURE__ */ new WeakMap();
+  spaltenStand = "";
+  rueckgaengig = null;
+  zeigeEditorStatus("");
+  setzePasswoerterOffen(false);
+  schliesseBildwahl();
+}
+function zeigeEditorStatus(text, mitRueckgaengig = false) {
+  $("#liste-editor-status-text").textContent = text;
+  $("#liste-rueckgaengig").hidden = !mitRueckgaengig;
+  $("#liste-editor-status").hidden = !text;
+}
+function setzePasswoerterOffen(offen) {
+  passwoerterOffen = offen;
+  const knopf = $("#liste-passwoerter-zeigen");
+  knopf.setAttribute("aria-pressed", String(offen));
+  knopf.textContent = offen ? "Passwörter verbergen" : "Passwörter zeigen";
+  for (const feld2 of $$('#liste-tabelle input[data-feld="passwort"]')) verdecke(feld2, !offen);
+}
+function baueZeile(roh, felder) {
+  const nummer = el("td", { class: "zahl" });
+  const eingaben = {};
+  const zellen = felder.map((rolle) => {
+    const geheim = rolle === "kennung" || rolle === "passwort";
+    const feld2 = el("input", {
+      type: "text",
+      "data-feld": rolle,
+      autocomplete: "off",
+      spellcheck: "false",
+      autocapitalize: geheim ? "off" : null,
+      autocorrect: geheim ? "off" : null
+    });
+    if (rolle === "passwort") verdecke(feld2, !passwoerterOffen);
+    feld2.addEventListener("input", () => aendere(roh, rolle, feld2.value));
+    feld2.addEventListener("keydown", (e) => tasteInZelle(e, roh, rolle));
+    eingaben[rolle] = feld2;
+    return el("td", {}, feld2);
+  });
+  const bildKnopf = el("button", { type: "button", class: "bildknopf" });
+  bildKnopf.addEventListener("click", () => oeffneBildwahl(roh));
+  const pruefung = el("td", { class: "pruefung" });
+  const loeschen = el("button", { type: "button", class: "knopf klein-knopf leise", text: "Löschen" });
+  loeschen.addEventListener("click", () => loescheZeile(roh));
+  const tr = el("tr", {}, nummer, ...zellen, el("td", { class: "bild-zelle" }, bildKnopf), pruefung, el("td", {}, loeschen));
+  return { tr, nummer, eingaben, bildKnopf, pruefung, loeschen, stand: {} };
+}
+function bildAnzeige(roh, k, mitBild) {
+  let b = null;
+  let neu = false;
+  let unbekannt = false;
+  if (k) {
+    b = bildzeichen(k.bild);
+    neu = k.bildNeu;
+    unbekannt = Boolean(k.bildAngabe) && !b;
+  } else {
+    const angabe = zellwert(roh, "bild").trim();
+    b = angabe ? findeBildzeichen(angabe) : null;
+    unbekannt = Boolean(angabe) && !b;
+  }
+  if (neu && !mitBild) {
+    b = null;
+    neu = false;
+  }
+  return { b, neu, unbekannt };
+}
+function aktualisiereZeile(z, roh, nummer, k, mitBild, hinweiseVon) {
+  if (z.stand.nummer !== nummer) {
+    z.stand.nummer = nummer;
+    z.nummer.textContent = String(nummer);
+    for (const [rolle, feld2] of Object.entries(z.eingaben)) feld2.setAttribute("aria-label", `${FELD_TITEL[rolle]}, Zeile ${nummer}`);
+    z.loeschen.setAttribute("aria-label", `Zeile ${nummer} löschen`);
+  }
+  for (const [rolle, feld2] of Object.entries(z.eingaben)) {
+    const soll = zellwert(roh, rolle);
+    if (feld2.value !== soll) feld2.value = soll;
+  }
+  const { b, neu, unbekannt } = bildAnzeige(roh, k, mitBild);
+  const bildStand = `${b?.nr ?? ""}|${neu}|${unbekannt}|${nummer}`;
+  if (z.stand.bild !== bildStand) {
+    z.stand.bild = bildStand;
+    const knopf = z.bildKnopf;
+    knopf.classList.toggle("automatisch", !b && !unbekannt);
+    knopf.classList.toggle("unbekannt", unbekannt);
+    if (b) knopf.replaceChildren(bildElement(b.nr, { klasse: "bildzeichen klein-bild" }), el("span", {}, b.name, neu ? el("span", { class: "klein", text: " (neu)" }) : null));
+    else knopf.replaceChildren(unbekannt ? "unbekannt" : "automatisch");
+    const was = b ? `${b.name}${neu ? ", neu zugeteilt" : ""}` : unbekannt ? "unbekannt" : "automatisch";
+    knopf.setAttribute("aria-label", `Bildzeichen, Zeile ${nummer}: ${was}. Ändern`);
+  }
+  const hinweise = k ? hinweiseVon(k) : [];
+  const art = !k ? "leere-zeile" : k.fehler.length ? "mit-fehler" : hinweise.length ? "mit-hinweis" : "";
+  const eingetragen = Object.keys(z.eingaben).filter((r) => r === "vorname" || r === "nachname" || r === "name").map((r) => zellwert(roh, r)).join(" ").replace(/\s+/g, " ").trim();
+  const aufKarte = k && k.name && k.name !== eingetragen ? k.name : "";
+  const pruefStand = JSON.stringify([art, k?.fehler ?? [], hinweise, aufKarte]);
+  if (z.stand.pruefung !== pruefStand) {
+    z.stand.pruefung = pruefStand;
+    z.tr.className = art;
+    const teile = [];
+    if (!k) teile.push(el("span", { class: "klein", text: "leere Zeile – wird übergangen" }));
+    else if (!k.fehler.length && !hinweise.length) teile.push(el("span", { class: "gut", text: "in Ordnung" }));
+    for (const f of k?.fehler ?? []) teile.push(el("div", { class: "schlecht", text: `Fehler: ${f}` }));
+    for (const h of hinweise) teile.push(el("div", { class: "achtung", text: `Hinweis: ${h}` }));
+    if (aufKarte) teile.push(el("div", { class: "klein auf-karte" }, "Auf der Karte: ", el("span", { text: aufKarte })));
+    z.pruefung.replaceChildren(...teile);
+  }
+}
+function zeichneEditor(gueltig, mitBild, hinweiseVon) {
+  const rumpf = $("#liste-tabelle tbody");
+  $("#liste-editor").hidden = !gueltig;
+  if (!gueltig) {
+    rumpf.replaceChildren();
+    zeileElemente = /* @__PURE__ */ new WeakMap();
+    spaltenStand = "";
+    return;
+  }
+  const felder = editorFelder();
+  if (felder.join(",") !== spaltenStand) {
+    spaltenStand = felder.join(",");
+    zeileElemente = /* @__PURE__ */ new WeakMap();
+    rumpf.replaceChildren();
+    $("#liste-tabelle thead tr").replaceChildren(
+      el("th", { scope: "col", text: "Zeile" }),
+      ...felder.map((rolle) => el("th", { scope: "col", text: FELD_TITEL[rolle] })),
+      el("th", { scope: "col", text: "Bildzeichen" }),
+      el("th", { scope: "col", text: "Prüfung" }),
+      el("th", { scope: "col", "aria-label": "Löschen" })
+    );
+  }
+  const nummerVon = new Map(quelle.zeilen.map((z, i) => [z, i + 1]));
+  const karteVon = new Map(zustand.liste.map((k) => [k.zeile, k]));
+  const soll = editorZeilen().map((roh) => {
+    let z = zeileElemente.get(roh);
+    if (!z) {
+      z = baueZeile(roh, felder);
+      zeileElemente.set(roh, z);
+    }
+    const nummer = nummerVon.get(roh);
+    aktualisiereZeile(z, roh, nummer, karteVon.get(nummer), mitBild, hinweiseVon);
+    return z.tr;
+  });
+  const bleibt = new Set(soll);
+  for (const tr of Array.from(rumpf.children)) if (!bleibt.has(tr)) tr.remove();
+  let naechste = rumpf.firstElementChild;
+  for (const tr of soll) {
+    if (tr === naechste) {
+      naechste = naechste.nextElementSibling;
+      continue;
+    }
+    rumpf.insertBefore(tr, naechste);
+  }
+}
+function aendere(roh, rolle, wert) {
+  setzeWert(roh, rolle, wert);
+  quelle.geaendert = true;
+  baue({ zumDruck: false });
+}
+function fokussiere(roh, rolle) {
+  const feld2 = zeileElemente.get(roh)?.eingaben[rolle];
+  if (!feld2) return;
+  feld2.focus();
+  feld2.select();
+}
+function tasteInZelle(e, roh, rolle) {
+  if (e.key !== "Enter" || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  const zeilen = editorZeilen();
+  const i = zeilen.indexOf(roh);
+  if (e.shiftKey) {
+    if (i > 0) fokussiere(zeilen[i - 1], rolle);
+    return;
+  }
+  if (i >= 0 && i < zeilen.length - 1) {
+    fokussiere(zeilen[i + 1], rolle);
+    return;
+  }
+  if (istLeereZeile(roh)) return;
+  neueLeereZeile();
+}
+function neueLeereZeile() {
+  const roh = neueZeile();
+  baue({ zumDruck: false });
+  fokussiere(roh, editorFelder()[0]);
+}
+function loescheZeile(roh) {
+  const vorher = editorZeilen();
+  const position = vorher.indexOf(roh);
+  const index = quelle.zeilen.indexOf(roh);
+  if (index < 0) return;
+  const leer = istLeereZeile(roh);
+  rueckgaengig = leer ? null : { roh, index };
+  entferneZeile(index);
+  if (!leer) quelle.geaendert = true;
+  baue({ zumDruck: false });
+  zeigeEditorStatus(leer ? "" : `Zeile ${index + 1} wurde gelöscht.`, !leer);
+  const rest = editorZeilen();
+  const ziel = rest[position] ?? rest[position - 1];
+  (ziel ? zeileElemente.get(ziel).loeschen : $("#liste-zeile-neu")).focus();
+}
+function machRueckgaengig() {
+  if (!rueckgaengig || !quelle) return;
+  const { roh, index } = rueckgaengig;
+  rueckgaengig = null;
+  fuegeZeileEin(Math.min(index, quelle.zeilen.length), roh);
+  quelle.geaendert = true;
+  baue({ zumDruck: false });
+  zeigeEditorStatus(`Zeile ${quelle.zeilen.indexOf(roh) + 1} ist wieder da.`);
+  zeileElemente.get(roh)?.loeschen.focus();
+}
+function entferneLeereZeilen() {
+  let entfernt = false;
+  for (let i = quelle.zeilen.length - 1; i > quelle.kopfIndex; i--) {
+    const roh = quelle.zeilen[i];
+    if (istLeereZeile(roh) && !quelle.leerGeladen.has(roh)) {
+      entferneZeile(i);
+      entfernt = true;
+    }
+  }
+  if (entfernt) {
+    rueckgaengig = null;
+    baue({ zumDruck: false });
+  }
+}
+var bildwahlZeile = null;
+function baueBildwahlRaster() {
+  const raster = $("#bildwahl-raster");
+  if (raster.childElementCount) return;
+  raster.replaceChildren(...BILDZEICHEN.map((b) => el("button", {
+    type: "button",
+    class: "bildwahl-feld",
+    "data-nr": String(b.nr),
+    title: b.name,
+    "aria-label": b.name,
+    "aria-pressed": "false",
+    onclick: () => schliesseBildwahl(b.nr)
+  }, bildElement(b.nr))));
+}
+function oeffneBildwahl(roh) {
+  if (!quelle) return;
+  baueBildwahlRaster();
+  bildwahlZeile = roh;
+  const nummer = quelle.zeilen.indexOf(roh) + 1;
+  $("#bildwahl-titel").textContent = `Bildzeichen für Zeile ${nummer}`;
+  const k = zustand.liste.find((karte) => karte.zeile === nummer);
+  const angezeigt = bildAnzeige(roh, k, bildAktiv()).b?.nr ?? null;
+  const knoepfe = $$("#bildwahl-raster button");
+  for (const knopf of knoepfe) knopf.setAttribute("aria-pressed", String(Number(knopf.dataset.nr) === angezeigt));
+  $("#bildwahl").hidden = false;
+  (knoepfe.find((knopf) => knopf.getAttribute("aria-pressed") === "true") ?? knoepfe[0]).focus();
+}
+function schliesseBildwahl(nr) {
+  const ebene = $("#bildwahl");
+  const roh = bildwahlZeile;
+  bildwahlZeile = null;
+  if (ebene.hidden) return;
+  ebene.hidden = true;
+  if (!roh || !quelle || !quelle.zeilen.includes(roh)) return;
+  if (nr !== void 0) {
+    const bisher = findeBildzeichen(zellwert(roh, "bild").trim())?.nr ?? null;
+    const leer = zellwert(roh, "bild").trim() === "";
+    if (nr === null ? !leer : bisher !== nr) {
+      setzeWert(roh, "bild", nr === null ? "" : bildzeichen(nr).name);
+      quelle.geaendert = true;
+      baue({ zumDruck: false });
+    }
+  }
+  zeileElemente.get(roh)?.bildKnopf.focus();
+}
+function tasteInBildwahl(e) {
+  if (e.key === "Escape") {
+    e.preventDefault();
+    schliesseBildwahl();
+    return;
+  }
+  const knoepfe = $$("#bildwahl-raster button");
+  const alle = [...knoepfe, $("#bildwahl-automatisch"), $("#bildwahl-abbrechen")];
+  if (e.key === "Tab") {
+    const i2 = alle.indexOf(document.activeElement);
+    if (e.shiftKey && i2 <= 0) {
+      e.preventDefault();
+      alle[alle.length - 1].focus();
+    } else if (!e.shiftKey && i2 === alle.length - 1) {
+      e.preventDefault();
+      alle[0].focus();
+    }
+    return;
+  }
+  const i = knoepfe.indexOf(document.activeElement);
+  if (i < 0) return;
+  const jeReihe = Math.max(1, knoepfe.filter((k) => k.offsetTop === knoepfe[0].offsetTop).length);
+  const ziel = { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowDown: i + jeReihe, ArrowUp: i - jeReihe, Home: 0, End: knoepfe.length - 1 }[e.key];
+  if (ziel === void 0) return;
+  e.preventDefault();
+  if (ziel >= 0 && ziel < knoepfe.length) knoepfe[ziel].focus();
+}
+function fuegeKarteHinzu(daten) {
+  if (quelle && pruefeZuordnung(quelle.zuordnung).length) {
+    return { ok: false, meldung: "Die geladene Klassenliste ist noch nicht fertig: Bitte ordnen Sie dort zuerst die Spalten zu." };
+  }
+  if (!quelle) starteNeueListe({ inhaltZuruecksetzen: false });
+  const letzte = editorZeilen().at(-1);
+  const roh = letzte && istLeereZeile(letzte) && !quelle.leerGeladen.has(letzte) ? letzte : neueZeile();
+  const z = quelle.zuordnung;
+  const name = String(daten.name ?? "").replace(/\s+/g, " ").trim();
+  const teile = teileName(name);
+  if (z.vorname >= 0 && z.nachname >= 0) {
+    setzeWert(roh, "vorname", teile.vorname);
+    setzeWert(roh, "nachname", teile.nachname);
+  } else if (z.vorname >= 0) setzeWert(roh, "vorname", name);
+  else if (z.nachname >= 0) setzeWert(roh, "nachname", name);
+  else if (z.name >= 0) setzeWert(roh, "name", name);
+  else {
+    setzeWert(roh, "vorname", teile.vorname);
+    setzeWert(roh, "nachname", teile.nachname);
+  }
+  setzeWert(roh, "klasse", String(daten.klasse ?? "").replace(/\s+/g, " ").trim());
+  setzeWert(roh, "kennung", String(daten.kennung ?? "").trim());
+  setzeWert(roh, "passwort", String(daten.passwort ?? ""));
+  const b = bildzeichen(daten.bild);
+  if (b) setzeWert(roh, "bild", b.name);
+  quelle.geaendert = true;
+  baue();
+  meldeFertig();
+  const nummer = quelle.zeilen.indexOf(roh) + 1;
+  const karte = zustand.liste.find((k) => k.zeile === nummer);
+  const andere = karte && zustand.liste.find((k) => k !== karte && k.kennung && k.kennung.toLowerCase() === karte.kennung.toLowerCase());
+  return { ok: true, zeile: nummer, anzahl: zustand.liste.length, doppeltIn: andere ? andere.zeile : null };
+}
 var ohneKlassenSpalte = () => quelle.zuordnung.klasse === -1;
 var hatNamensSpalte = () => ["name", "vorname", "nachname"].some((r) => quelle.zuordnung[r] >= 0);
 function pcListenAuswahl() {
@@ -14445,6 +14992,11 @@ function ausgelassenText(ausgelassen) {
   if (!ausgelassen.length) return "";
   const gezeigt = ausgelassen.slice(0, 12).map((a) => `Zeile ${a.zeile} (${a.grund})`).join(", ");
   return `Nicht dabei: ${gezeigt}${ausgelassen.length > 12 ? ` und ${ausgelassen.length - 12} weitere` : ""}.`;
+}
+function beispielPcText(kinder) {
+  const anzahl = kinder.filter((k) => istBeispielKennung(k.kennung)).length;
+  if (!anzahl) return "";
+  return `Achtung: ${anzahl === kinder.length ? "Alle Konten" : `${anzahl} ${anzahl === 1 ? "Konto" : "Konten"}`} in dieser PC-Liste ${anzahl === 1 ? "stammt" : "stammen"} aus der Beispiel-Datei. ${BEISPIEL_TEXT}`;
 }
 function pcListenHindernis() {
   if (!druckbareListe().length) return "Für die PC-Liste braucht es Zeilen ohne Fehler (siehe Tabelle).";
@@ -14492,19 +15044,31 @@ function zeichneBildKasten() {
     if (hindernis) zeigeMeldung(pcStatus, hindernis, "warnung");
     else {
       const { kinder, ausgelassen } = pcListenAuswahl();
-      zeigeMeldung(pcStatus, [`Die PC-Liste enthält ${mehrzahl(kinder.length, "Kind", "Kinder")}.`, ausgelassenText(ausgelassen)].filter(Boolean).join(" "), ausgelassen.length ? "warnung" : "");
+      const beispiel = beispielPcText(kinder);
+      zeigeMeldung(
+        pcStatus,
+        [`Die PC-Liste enthält ${mehrzahl(kinder.length, "Kind", "Kinder")}.`, ausgelassenText(ausgelassen), beispiel].filter(Boolean).join(" "),
+        ausgelassen.length || beispiel ? "warnung" : ""
+      );
     }
   }
 }
 function speichereListe() {
-  if (!quelle || !zustand.liste.length) return;
-  const name = dateinameMitBildzeichen(quelle.ausDatei ? quelle.name : null);
+  if (!quelle || pruefeZuordnung(quelle.zuordnung).length) return;
+  entferneLeereZeilen();
+  const mitBild = bildAktiv();
+  const original = quelle.ausDatei ? quelle.name : null;
+  const name = mitBild ? dateinameMitBildzeichen(original) : dateinameListe(original);
   const trennzeichen = !quelle.ausDatei && quelle.trennzeichen === "	" ? ";" : quelle.trennzeichen;
-  ladeHerunter(name, new Blob([listeMitBildzeichen({ ...quelle, trennzeichen }, zustand.liste)], { type: "text/csv;charset=utf-8" }));
-  quelle.gespeichert = new Map(zustand.liste.filter((k) => k.bildNeu).map((k) => [k.zeile, k.bild]));
-  quelle.bildGenutzt = true;
+  const inhalt = mitBild ? listeMitBildzeichen({ ...quelle, trennzeichen }, zustand.liste) : listeAlsCsv({ zeilen: quelle.zeilen, trennzeichen });
+  ladeHerunter(name, new Blob([inhalt], { type: "text/csv;charset=utf-8" }));
+  if (mitBild) {
+    quelle.gespeichert = new WeakMap(zustand.liste.filter((k) => k.bildNeu).map((k) => [rohVon(k), k.bild]));
+    quelle.bildGenutzt = true;
+  }
+  quelle.geaendert = false;
   zaehleUngespeicherte();
-  zeigeMeldung($("#liste-csv-status"), `Der Download von „${name}“ wurde gestartet. Ob die Datei angekommen ist, kann diese Seite nicht feststellen – bitte sehen Sie im Download-Ordner nach. Laden Sie künftig diese Datei statt der bisherigen Liste.`, "ok");
+  zeigeMeldung($("#liste-csv-status"), `Der Download von „${name}“ wurde gestartet. Ob die Datei angekommen ist, kann diese Seite nicht feststellen – bitte sehen Sie im Download-Ordner nach. Laden Sie künftig diese Datei statt der bisherigen Liste. Die Datei enthält alle Passwörter – bewahren Sie sie sicher auf.`, "ok");
   zeichneTabelle();
   melde("liste");
 }
@@ -14526,7 +15090,9 @@ async function speicherePcListe() {
     if (ausgelassen.length) teile.push(ausgelassenText(ausgelassen));
     if (kartenInhalt("liste") === "qr") teile.push("Drucken Sie für diese Kinder Karten mit Bildzeichen (beim Drucken „Bildzeichen“ oder „beides“ wählen).");
     if (zustand.bildzeichenUngespeichert) teile.push("Bitte speichern Sie auch die Klassenliste mit Bildzeichen (oben), damit spätere Nachdrucke dieselben Bilder zeigen.");
-    zeigeMeldung(status3, teile.join(" "), "ok");
+    const beispiel = beispielPcText(kinder);
+    if (beispiel) teile.push(beispiel);
+    zeigeMeldung(status3, teile.join(" "), beispiel ? "warnung" : "ok");
     status3.dataset.art = "erledigt";
   } catch (e) {
     zeigeMeldung(status3, e instanceof ListenFehler2 ? `Die PC-Liste konnte nicht erstellt werden: ${e.message}` : "Die PC-Liste konnte nicht erstellt werden.", "fehler");
@@ -14536,6 +15102,7 @@ async function speicherePcListe() {
   melde("liste");
 }
 function entferne() {
+  leereEditor();
   quelle = null;
   zustand.liste = [];
   zustand.listenName = "";
@@ -14545,9 +15112,11 @@ function entferne() {
   $("#liste-pc-status").dataset.art = "";
   $("#liste-pc-bezeichnung").value = "";
   $("#liste-ergebnis").hidden = true;
-  $("#liste-tabelle tbody").replaceChildren();
   $("#liste-spalten tbody").replaceChildren();
   $("#liste-hinweise").replaceChildren();
+  $("#liste-beispiel-warnung").replaceChildren();
+  $("#liste-ungespeichert").hidden = true;
+  $("#liste-neu").textContent = "Liste selbst eintragen";
   fehler2("");
   melde("liste");
 }
@@ -14558,7 +15127,12 @@ function init3({ geheZu: geheZu2 }) {
   dateiFeld.addEventListener("change", async () => {
     const datei = dateiFeld.files?.[0];
     dateiFeld.value = "";
-    if (datei) await ladeDatei(datei);
+    if (!datei) return;
+    if (!darfVerwerfen("Trotzdem die neue Liste laden?")) {
+      meldeFertig();
+      return;
+    }
+    await ladeDatei(datei);
   });
   const istDateiZug = (e) => Array.from(e.dataTransfer?.types ?? []).some((t) => t === "Files" || t === "text/plain");
   for (const name of ["dragenter", "dragover"]) {
@@ -14576,12 +15150,14 @@ function init3({ geheZu: geheZu2 }) {
     e.preventDefault();
     ablage.classList.remove("ziel");
     const datei = e.dataTransfer?.files?.[0];
-    if (datei) {
-      await ladeDatei(datei);
+    const text = datei ? "" : e.dataTransfer?.getData("text/plain");
+    if (!datei && !text) return;
+    if (!darfVerwerfen("Trotzdem die neue Liste laden?")) {
+      meldeFertig();
       return;
     }
-    const text = e.dataTransfer?.getData("text/plain");
-    if (text) ladeText(text);
+    if (datei) await ladeDatei(datei);
+    else ladeText(text);
   });
   for (const name of ["dragover", "drop"]) {
     window.addEventListener(name, (e) => {
@@ -14595,6 +15171,12 @@ function init3({ geheZu: geheZu2 }) {
     const dateien = Array.from(ablageDaten.files ?? []);
     const tabellenDatei = dateien.find((datei) => !istBild(datei));
     const text = ablageDaten.getData("text/plain") ?? "";
+    if (!tabellenDatei && !text && !dateien.length) return;
+    if (!darfVerwerfen("Trotzdem die eingefügte Liste übernehmen?")) {
+      e.preventDefault();
+      meldeFertig();
+      return;
+    }
     if (tabellenDatei) {
       e.preventDefault();
       await ladeDatei(tabellenDatei);
@@ -14605,7 +15187,6 @@ function init3({ geheZu: geheZu2 }) {
       ladeText(text);
       return;
     }
-    if (!dateien.length) return;
     if (e.currentTarget === textFeld) {
       const vorher = textFeld.value;
       setTimeout(() => {
@@ -14626,17 +15207,27 @@ function init3({ geheZu: geheZu2 }) {
   ablage.addEventListener("paste", beimEinfuegen);
   $("#liste-text-uebernehmen").addEventListener("click", () => {
     const text = textFeld.value;
-    textFeld.value = "";
     if (text.trim() === "") {
+      textFeld.value = "";
       fehler2("Das Feld ist leer. Bitte fügen Sie zuerst die kopierte Tabelle ein.");
       return;
     }
+    if (!darfVerwerfen("Trotzdem die eingefügte Liste übernehmen?")) return;
+    textFeld.value = "";
     ladeText(text);
+  });
+  $("#liste-neu").addEventListener("click", () => {
+    if (!darfVerwerfen("Trotzdem eine neue, leere Liste anfangen?")) return;
+    starteNeueListe();
+    meldeFertig();
+    neueLeereZeile();
   });
   $("#liste-kopfzeile").addEventListener("change", (e) => {
     if (!quelle) return;
     const erste = ersteDatenzeile(quelle.zeilen);
     quelle.kopfIndex = e.target.checked ? quelle.kopfErkannt >= 0 ? quelle.kopfErkannt : erste : erste - 1;
+    rueckgaengig = null;
+    zeigeEditorStatus("");
     zeichneZuordnung();
     baue();
   });
@@ -14648,11 +15239,36 @@ function init3({ geheZu: geheZu2 }) {
     melde("druck");
     geheZu2("drucken");
   });
-  $("#liste-entfernen").addEventListener("click", entferne);
+  $("#liste-entfernen").addEventListener("click", () => {
+    if (darfVerwerfen("Liste trotzdem entfernen?")) entferne();
+  });
+  $("#liste-zeile-neu").addEventListener("click", () => {
+    if (quelle) neueLeereZeile();
+  });
+  $("#liste-rueckgaengig").addEventListener("click", machRueckgaengig);
+  $("#liste-passwoerter-zeigen").addEventListener("click", () => setzePasswoerterOffen(!passwoerterOffen));
+  document.addEventListener("reiterwechsel", (e) => {
+    if (e.detail !== "liste") {
+      setzePasswoerterOffen(false);
+      schliesseBildwahl();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) setzePasswoerterOffen(false);
+  });
+  const bildwahl = $("#bildwahl");
+  bildwahl.addEventListener("keydown", tasteInBildwahl);
+  bildwahl.addEventListener("click", (e) => {
+    if (e.target === bildwahl) schliesseBildwahl();
+  });
+  $("#bildwahl-automatisch").addEventListener("click", () => schliesseBildwahl(null));
+  $("#bildwahl-abbrechen").addEventListener("click", () => schliesseBildwahl());
   $("#liste-csv-speichern").addEventListener("click", speichereListe);
+  $("#liste-bild-csv-speichern").addEventListener("click", speichereListe);
   window.addEventListener("beforeunload", (e) => {
-    if (!quelle || !zustand.bildzeichenUngespeichert) return;
-    if (kartenInhalt("liste") === "qr" && !quelle.pcListeErstellt) return;
+    if (!quelle) return;
+    const bilderOffen = zustand.bildzeichenUngespeichert > 0 && (kartenInhalt("liste") !== "qr" || quelle.pcListeErstellt);
+    if (!quelle.geaendert && !bilderOffen) return;
     e.preventDefault();
     e.returnValue = "";
   });
@@ -14661,6 +15277,9 @@ function init3({ geheZu: geheZu2 }) {
     if (!quelle) return;
     $("#liste-pc-status").dataset.art = "";
     zeichneBildKasten();
+  });
+  $("#liste-bild").addEventListener("toggle", () => {
+    if (quelle) zeichneTabelle();
   });
   beiAenderung((thema) => {
     if (quelle && (thema === "druck" || thema === "schluessel")) zeichneTabelle();
@@ -14704,6 +15323,11 @@ function zeichneBildHinweis() {
   }
   zeigeMeldung($("#druck-bild-hinweis"), teile.join(" "), "warnung");
 }
+function zeichneBeispielHinweis() {
+  const anzahl = kartenFuerDruck().filter((k) => istBeispielKennung(k.kennung)).length;
+  const text = anzahl ? `Achtung: ${anzahl === 1 ? "1 Karte gehört" : `${anzahl} Karten gehören`} zu einem Konto aus der Beispiel-Datei. ${BEISPIEL_TEXT}` : "";
+  zeigeMeldung($("#druck-beispiel-hinweis"), text, "warnung");
+}
 function zeichneAuswahl() {
   const anzahl = listenKartenFuer(kartenInhalt("liste")).length;
   const einzelDa = einzelDaFuer(kartenInhalt("einzel"));
@@ -14721,6 +15345,7 @@ function zeichneAuswahl() {
   const inhalt = kartenInhalt(anzeigeQuelle());
   for (const wert of INHALTE) $(`#druck-inhalt-${wert}`).checked = wert === inhalt;
   zeichneBildHinweis();
+  zeichneBeispielHinweis();
 }
 function veraltet2() {
   stand2++;
@@ -15305,7 +15930,7 @@ async function starte() {
   }
   verbindeReiter();
   init({ geheZu });
-  init2({ geheZu });
+  init2({ geheZu, fuegeZurListeHinzu: fuegeKarteHinzu });
   init3({ geheZu });
   init4();
   init5();
@@ -15503,11 +16128,17 @@ starte().catch(() => {
 
           <div class="knopfzeile">
             <button type="button" id="einzel-drucken" class="knopf haupt" disabled>Weiter zum Drucken</button>
+            <button type="button" id="einzel-zur-liste" class="knopf" disabled>Zur Liste hinzufügen</button>
             <button type="button" id="einzel-leeren" class="knopf leise">Felder leeren</button>
           </div>
+          <p class="klein">Mehrere einzelne Karten? Mit <strong>„Zur Liste hinzufügen“</strong> sammeln Sie sie in der Klassenliste. Dort lassen
+            sie sich zusammen drucken (10 pro Blatt), als CSV-Datei speichern und als PC-Liste ausgeben.</p>
+          <p id="einzel-liste-status" class="meldung" role="status" aria-live="polite" translate="no" hidden></p>
+          <p id="einzel-sammlung" class="sammlung" hidden><span id="einzel-sammlung-text"></span>
+            <button type="button" class="knopf klein-knopf" data-gehe-zu="liste">Zur Klassenliste</button></p>
         </div>
 
-        <div class="kasten">
+        <div class="kasten vorschau-kasten">
           <h3>Vorschau</h3>
           <div id="einzel-vorschau" class="kartenvorschau" data-bereit="nein" translate="no"></div>
           <p id="einzel-hinweis" class="meldung" role="status" aria-live="polite" hidden></p>
@@ -15519,14 +16150,14 @@ starte().catch(() => {
     <!-- ===================================== Klassenliste ===================================== -->
     <section id="tab-liste" class="tab" role="tabpanel" aria-labelledby="reiter-liste" hidden>
       <h2>Klassenliste</h2>
-      <p class="einleitung">Laden Sie eine Tabelle im CSV-Format mit einer Zeile pro Kind. Nötig sind die Spalten
-        <strong>Kennung</strong> und <strong>Passwort</strong>; Name und Klasse erscheinen auf der Karte.
+      <p class="einleitung">Laden Sie eine Tabelle im CSV-Format mit einer Zeile pro Kind – oder tragen Sie die Kinder hier selbst ein.
+        Nötig sind <strong>Kennung</strong> und <strong>Passwort</strong>; Name und Klasse erscheinen auf der Karte.
         Die Liste wird nur in dieser Seite verarbeitet und nicht gespeichert.</p>
       <p id="liste-passwortwechsel" class="klein einleitung"><strong>Eine Karte gilt nur, solange das Passwort gilt.</strong>
         Drucken Sie die Karten am besten erst, wenn die Kinder ihr endgültiges Passwort haben (nicht das Startpasswort).
         Ändert sich später ein Passwort, drucken Sie für dieses Kind eine neue Karte und vernichten die alte.</p>
       <p><button type="button" id="liste-beispiel" class="knopf leise">Beispiel-Datei herunterladen</button>
-        <span class="klein">– mit erfundenen Namen, zum Ausprobieren oder als Vorlage</span></p>
+        <span class="klein">– mit erfundenen Namen und erfundenen Konten, zum Ausprobieren oder als Vorlage (anmelden kann man sich damit nicht)</span></p>
 
       <div id="liste-ablage" class="ablage" tabindex="0" aria-describedby="liste-ablage-text">
         <p id="liste-ablage-text"><strong>CSV-Datei hierher ziehen</strong><br>oder</p>
@@ -15545,10 +16176,14 @@ starte().catch(() => {
         <p><button type="button" id="liste-text-uebernehmen" class="knopf">Text aus dem Feld übernehmen</button></p>
       </details>
 
+      <p class="selbst-eintragen"><button type="button" id="liste-neu" class="knopf">Liste selbst eintragen</button>
+        <span class="klein">– eine leere Tabelle, in die Sie Namen, Klasse, Kennung und Passwort direkt eintippen (ohne Excel).</span></p>
+
       <p id="liste-fehler" class="meldung fehler" role="alert" hidden></p>
 
       <div id="liste-ergebnis" hidden>
         <p id="liste-info" class="info-zeile" translate="no"></p>
+        <div id="liste-beispiel-warnung" class="meldung warnung" role="status" hidden></div>
         <div id="liste-hinweise" class="meldung warnung" role="status" hidden></div>
 
         <details id="liste-zuordnung" class="klappe">
@@ -15572,8 +16207,14 @@ starte().catch(() => {
 
         <div class="knopfzeile">
           <button type="button" id="liste-weiter" class="knopf haupt">Weiter zum Drucken</button>
+          <button type="button" id="liste-csv-speichern" class="knopf">Als CSV speichern</button>
           <button type="button" id="liste-entfernen" class="knopf leise">Liste entfernen</button>
         </div>
+        <p class="klein speicher-hinweis"><strong>„Als CSV speichern“:</strong> Die Datei enthält alle Passwörter im Klartext – bewahren Sie sie sicher auf
+          (wie Ihre bisherige Liste) und löschen Sie ältere Fassungen.</p>
+        <p id="liste-ungespeichert" class="meldung warnung" role="status" hidden>Sie haben die Liste geändert. Die Änderungen sind noch nirgends gespeichert –
+          sichern Sie sie mit <strong>„Als CSV speichern“</strong>, sonst sind sie weg, sobald Sie diese Seite schließen oder neu laden.</p>
+        <p id="liste-csv-status" class="meldung" role="status" translate="no" hidden></p>
 
         <details id="liste-bild" class="klappe bild-kasten">
           <summary>Bildzeichen – für Computer ohne Kamera</summary>
@@ -15584,13 +16225,12 @@ starte().catch(() => {
 
           <h3>1. Klassenliste mit Bildzeichen speichern</h3>
           <p class="klein">Damit Nachdrucke und neue PC-Listen dasselbe Bild zeigen, speichern Sie die Liste mit den Bildzeichen. Die Datei hat dieselben
-            Zeilen, Spalten und Trennzeichen wie Ihre Liste – nur die Spalte „Bildzeichen“ ist gefüllt bzw. kommt dazu.</p>
+            Zeilen, Spalten und Trennzeichen wie Ihre Liste (samt Ihren Änderungen in der Tabelle) – nur die Spalte „Bildzeichen“ ist gefüllt bzw. kommt dazu.</p>
           <p class="meldung warnung klein"><strong>Die Datei enthält wie Ihre bisherige Liste alle Passwörter</strong> – bewahren Sie sie genauso sicher auf.
             <strong>Sie ersetzt Ihre bisherige Liste:</strong> Laden Sie künftig diese Datei und löschen Sie die alte.</p>
           <div class="knopfzeile">
-            <button type="button" id="liste-csv-speichern" class="knopf">Klassenliste mit Bildzeichen speichern (CSV)</button>
+            <button type="button" id="liste-bild-csv-speichern" class="knopf">Klassenliste mit Bildzeichen speichern (CSV)</button>
           </div>
-          <p id="liste-csv-status" class="meldung" role="status" translate="no" hidden></p>
 
           <h3>2. PC-Liste für Computer ohne Kamera</h3>
           <p class="klein">Die PC-Liste gehört auf die Computer, auf denen das Programm <strong>„ByCS Karten-Login“</strong> läuft: Laden Sie sie dort
@@ -15610,11 +16250,38 @@ starte().catch(() => {
           <p id="liste-pc-status" class="meldung" role="status" translate="no" hidden></p>
         </details>
 
-        <div class="tabellen-rahmen">
-          <table id="liste-tabelle" class="tabelle" translate="no">
-            <thead><tr><th scope="col">Zeile</th><th scope="col">Name</th><th scope="col">Klasse</th><th scope="col" id="liste-spalte-bild" hidden>Bildzeichen</th><th scope="col">Kennung</th><th scope="col">Passwort</th><th scope="col">Prüfung</th></tr></thead>
-            <tbody></tbody>
-          </table>
+        <div id="liste-editor">
+          <div class="editor-kopf">
+            <h3 id="liste-editor-titel">Die Liste – hier können Sie alles ändern</h3>
+            <button type="button" id="liste-passwoerter-zeigen" class="knopf klein-knopf" aria-pressed="false" aria-controls="liste-tabelle">Passwörter zeigen</button>
+          </div>
+          <p class="klein">Jede Änderung wird sofort geprüft. <strong>Tab</strong> = nächstes Feld, <strong>Eingabetaste</strong> = nächste Zeile
+            (in der letzten Zeile beginnt eine neue). Bildzeichen: auf das Feld klicken und eines der 50 Bilder wählen – leer gelassen, teilt die Seite eines zu.
+            Passwörter sind verdeckt; zeigen Sie sie nur, wenn niemand mitliest (Beamer, geteilter Bildschirm).</p>
+          <div class="tabellen-rahmen">
+            <table id="liste-tabelle" class="tabelle editor" translate="no" aria-labelledby="liste-editor-titel">
+              <thead><tr></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="knopfzeile">
+            <button type="button" id="liste-zeile-neu" class="knopf">Zeile hinzufügen</button>
+          </div>
+          <p id="liste-editor-status" class="meldung" role="status" aria-live="polite" hidden><span id="liste-editor-status-text"></span>
+            <button type="button" id="liste-rueckgaengig" class="knopf klein-knopf" hidden>Rückgängig</button></p>
+        </div>
+      </div>
+
+      <!-- Auswahl eines Bildzeichens für eine Zeile der Tabelle (eine einzige Auswahl für alle Zeilen) -->
+      <div id="bildwahl" class="bildwahl-ebene" hidden>
+        <div class="bildwahl-fenster" role="dialog" aria-modal="true" aria-labelledby="bildwahl-titel" aria-describedby="bildwahl-text">
+          <h3 id="bildwahl-titel">Bildzeichen wählen</h3>
+          <p id="bildwahl-text" class="klein">Ein Bild antippen (oder mit den Pfeiltasten wählen und die Eingabetaste drücken). Esc schließt, ohne etwas zu ändern.</p>
+          <div id="bildwahl-raster" class="bildraster" role="group" aria-label="Die 50 Bildzeichen"></div>
+          <div class="knopfzeile">
+            <button type="button" id="bildwahl-automatisch" class="knopf">Automatisch zuteilen (Feld leeren)</button>
+            <button type="button" id="bildwahl-abbrechen" class="knopf leise">Abbrechen</button>
+          </div>
         </div>
       </div>
     </section>
@@ -15624,6 +16291,7 @@ starte().catch(() => {
       <h2>Drucken</h2>
       <p id="druck-hinweis" class="meldung" role="status" aria-live="polite" hidden></p>
       <p id="druck-bild-hinweis" class="meldung warnung" role="status" hidden></p>
+      <p id="druck-beispiel-hinweis" class="meldung warnung" role="status" hidden></p>
       <p id="druck-ungesichert" class="meldung warnung" hidden>
         <strong>Der Schul-Schlüssel ist noch nicht gesichert.</strong> Bitte laden Sie ihn zuerst als Datei herunter und bestätigen
         Sie dort, dass er sicher abgelegt ist – ohne ihn lassen sich die gedruckten Karten später nicht verwenden.

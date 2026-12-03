@@ -1,0 +1,47 @@
+﻿BYCS KARTEN-LOGIN – BITTE ZUERST LESEN
+======================================
+
+1. INSTALLIEREN
+   „ByCS Karten-Login“ in diesem Fenster auf den Ordner „Programme“ (Applications) ziehen.
+   Danach das Programm aus dem Ordner „Programme“ starten – nicht direkt aus diesem Fenster.
+
+
+2. WARNUNG BEIM ERSTEN START – DAS IST NORMAL
+   Das Programm ist nicht mit einem gekauften Hersteller-Zertifikat von Apple signiert. Deshalb
+   kennt macOS den Hersteller nicht und blockiert den ersten Start.
+
+   macOS 15 (Sequoia) und neuer:
+     a) Programm doppelklicken. Es erscheint sinngemäß:
+        „‚ByCS Karten-Login‘ wurde nicht geöffnet. Apple konnte nicht überprüfen, ob
+        ‚ByCS Karten-Login‘ frei von Schadsoftware ist …“
+        Auf „Fertig“ klicken – NICHT auf „In den Papierkorb legen“.
+     b) Systemeinstellungen öffnen → „Datenschutz & Sicherheit“ → ganz nach unten zum Bereich
+        „Sicherheit“ blättern. Dort steht, dass „ByCS Karten-Login“ blockiert wurde.
+        Auf „Dennoch öffnen“ klicken und mit Passwort oder Touch ID bestätigen.
+     c) Im nächsten Fenster noch einmal „Dennoch öffnen“.
+        Ab jetzt startet das Programm ganz normal.
+
+   macOS 13 (Ventura) und 14 (Sonoma):
+     Rechtsklick (oder ctrl-Klick) auf das Programm → „Öffnen“ → im Fenster noch einmal „Öffnen“.
+
+   Der genaue Wortlaut der Fenster hängt von der macOS-Version ab.
+
+
+3. WENN ES NICHT KLAPPT
+   - Meldet der Mac, das Programm sei „beschädigt“: Die Datei wurde unterwegs verändert.
+     Bitte die .dmg-Datei unverändert neu herunterladen.
+   - Auf zentral verwalteten Schul-Macs kann „Dennoch öffnen“ gesperrt sein.
+     Dann hilft nur die Systembetreuung.
+   - Für die Systembetreuung: Der Befehl
+       xattr -dr com.apple.quarantine "/Applications/ByCS Karten-Login.app"
+     im Terminal entfernt die Markierung „aus dem Internet geladen“ – dann entfällt die Warnung.
+
+
+4. BEIM ERSTEN START
+   Das Programm fragt nach dem Schul-Schlüssel aus dem Kartengenerator (Datei hineinziehen oder
+   den Text einfügen) und beim ersten Scannen nach der Kamera. Beides geschieht nur einmal.
+
+Ausführliche Anleitung: desktop/README.md im Projekt „Büchsenöffner“
+  https://github.com/Majort0m0/Buechsenoeffner/blob/main/desktop/README.md
+
+Kein offizielles Angebot der BayernCloud Schule (ByCS).

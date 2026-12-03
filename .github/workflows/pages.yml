@@ -1,0 +1,59 @@
+# Veröffentlicht den Kartengenerator (Einzeldatei) auf GitHub Pages:
+#   https://majort0m0.github.io/Buechsenoeffner/
+# Läuft bei jedem Push auf main, der die Einzeldatei ändert, und auf Knopfdruck (Actions → "Run workflow").
+# Veröffentlicht wird genau die Datei karten/einzeldatei/ByCS-Kartengenerator.html – unverändert, als index.html.
+# Die Aktionen sind auf feste Stände (Commit-Prüfsummen) festgelegt, damit sich unbemerkt nichts ändert.
+
+name: Kartengenerator auf GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - karten/einzeldatei/ByCS-Kartengenerator.html
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  veroeffentlichen:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.bereitstellen.outputs.page_url }}
+    steps:
+      - name: Quelltext holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Seite zusammenstellen
+        run: |
+          set -euo pipefail
+          datei=karten/einzeldatei/ByCS-Kartengenerator.html
+          head -c 15 "$datei" | grep -qi '^<!DOCTYPE html>' || { echo "Keine HTML-Datei: $datei"; exit 1; }
+          mkdir -p _site
+          cp "$datei" _site/index.html
+          cp "$datei" _site/ByCS-Kartengenerator.html
+          touch _site/.nojekyll
+          ls -la _site
+
+      - name: Pages einrichten
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Seite hochladen
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+      - name: Veröffentlichen
+        id: bereitstellen
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -388,6 +388,7 @@ describe('Computer ohne Kamera: einrichten und mit Bildzeichen anmelden', () => 
     await warteAnsicht(lauf, 'bildzeichen', 'bild');
     assert.equal((await tippeBild(lauf, lotta.bild)).art, 'KARTE');
     assert.equal((await lauf.wartePhase('ABGELEHNT', 'ANGEMELDET', 'FEHLER')).phase, 'ABGELEHNT');
+    assert.equal((await lauf.einblick()).herkunft, 'bildzeichen', 'die Meldungen sprechen von der PC-Liste, nicht von einer Karte');
     await pause(500);
     assert.equal((await lauf.abgeschickt()).length, 1);
     assert.equal(await lauf.start.textContent('#knopf-abmelden'), 'ByCS-Fenster schließen');

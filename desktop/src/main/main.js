@@ -292,7 +292,7 @@ async function oeffneMitKarte(text, ausListe = null) {
       return ausListe ? { art: 'ABGELEHNT', meldung: TEXTE.BILD_ABGELEHNT } : { art: 'GESPERRT', meldung: TEXTE.KARTE_ABGELEHNT };
     }
     offeneKarte = merkmal;
-    anmeldung.starte(daten, ZIELE[ziel]);
+    anmeldung.starte(daten, ZIELE[ziel], { herkunft: ausListe ? 'bildzeichen' : 'karte' });
   } catch {
     offeneKarte = null;
     protokoll('ByCS-Fenster konnte nicht geöffnet werden');

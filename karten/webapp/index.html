@@ -247,11 +247,17 @@
 
           <div class="knopfzeile">
             <button type="button" id="einzel-drucken" class="knopf haupt" disabled>Weiter zum Drucken</button>
+            <button type="button" id="einzel-zur-liste" class="knopf" disabled>Zur Liste hinzufügen</button>
             <button type="button" id="einzel-leeren" class="knopf leise">Felder leeren</button>
           </div>
+          <p class="klein">Mehrere einzelne Karten? Mit <strong>„Zur Liste hinzufügen“</strong> sammeln Sie sie in der Klassenliste. Dort lassen
+            sie sich zusammen drucken (10 pro Blatt), als CSV-Datei speichern und als PC-Liste ausgeben.</p>
+          <p id="einzel-liste-status" class="meldung" role="status" aria-live="polite" translate="no" hidden></p>
+          <p id="einzel-sammlung" class="sammlung" hidden><span id="einzel-sammlung-text"></span>
+            <button type="button" class="knopf klein-knopf" data-gehe-zu="liste">Zur Klassenliste</button></p>
         </div>
 
-        <div class="kasten">
+        <div class="kasten vorschau-kasten">
           <h3>Vorschau</h3>
           <div id="einzel-vorschau" class="kartenvorschau" data-bereit="nein" translate="no"></div>
           <p id="einzel-hinweis" class="meldung" role="status" aria-live="polite" hidden></p>
@@ -263,14 +269,14 @@
     <!-- ===================================== Klassenliste ===================================== -->
     <section id="tab-liste" class="tab" role="tabpanel" aria-labelledby="reiter-liste" hidden>
       <h2>Klassenliste</h2>
-      <p class="einleitung">Laden Sie eine Tabelle im CSV-Format mit einer Zeile pro Kind. Nötig sind die Spalten
-        <strong>Kennung</strong> und <strong>Passwort</strong>; Name und Klasse erscheinen auf der Karte.
+      <p class="einleitung">Laden Sie eine Tabelle im CSV-Format mit einer Zeile pro Kind – oder tragen Sie die Kinder hier selbst ein.
+        Nötig sind <strong>Kennung</strong> und <strong>Passwort</strong>; Name und Klasse erscheinen auf der Karte.
         Die Liste wird nur in dieser Seite verarbeitet und nicht gespeichert.</p>
       <p id="liste-passwortwechsel" class="klein einleitung"><strong>Eine Karte gilt nur, solange das Passwort gilt.</strong>
         Drucken Sie die Karten am besten erst, wenn die Kinder ihr endgültiges Passwort haben (nicht das Startpasswort).
         Ändert sich später ein Passwort, drucken Sie für dieses Kind eine neue Karte und vernichten die alte.</p>
       <p><button type="button" id="liste-beispiel" class="knopf leise">Beispiel-Datei herunterladen</button>
-        <span class="klein">– mit erfundenen Namen, zum Ausprobieren oder als Vorlage</span></p>
+        <span class="klein">– mit erfundenen Namen und erfundenen Konten, zum Ausprobieren oder als Vorlage (anmelden kann man sich damit nicht)</span></p>
 
       <div id="liste-ablage" class="ablage" tabindex="0" aria-describedby="liste-ablage-text">
         <p id="liste-ablage-text"><strong>CSV-Datei hierher ziehen</strong><br>oder</p>
@@ -289,10 +295,14 @@
         <p><button type="button" id="liste-text-uebernehmen" class="knopf">Text aus dem Feld übernehmen</button></p>
       </details>
 
+      <p class="selbst-eintragen"><button type="button" id="liste-neu" class="knopf">Liste selbst eintragen</button>
+        <span class="klein">– eine leere Tabelle, in die Sie Namen, Klasse, Kennung und Passwort direkt eintippen (ohne Excel).</span></p>
+
       <p id="liste-fehler" class="meldung fehler" role="alert" hidden></p>
 
       <div id="liste-ergebnis" hidden>
         <p id="liste-info" class="info-zeile" translate="no"></p>
+        <div id="liste-beispiel-warnung" class="meldung warnung" role="status" hidden></div>
         <div id="liste-hinweise" class="meldung warnung" role="status" hidden></div>
 
         <details id="liste-zuordnung" class="klappe">
@@ -316,8 +326,14 @@
 
         <div class="knopfzeile">
           <button type="button" id="liste-weiter" class="knopf haupt">Weiter zum Drucken</button>
+          <button type="button" id="liste-csv-speichern" class="knopf">Als CSV speichern</button>
           <button type="button" id="liste-entfernen" class="knopf leise">Liste entfernen</button>
         </div>
+        <p class="klein speicher-hinweis"><strong>„Als CSV speichern“:</strong> Die Datei enthält alle Passwörter im Klartext – bewahren Sie sie sicher auf
+          (wie Ihre bisherige Liste) und löschen Sie ältere Fassungen.</p>
+        <p id="liste-ungespeichert" class="meldung warnung" role="status" hidden>Sie haben die Liste geändert. Die Änderungen sind noch nirgends gespeichert –
+          sichern Sie sie mit <strong>„Als CSV speichern“</strong>, sonst sind sie weg, sobald Sie diese Seite schließen oder neu laden.</p>
+        <p id="liste-csv-status" class="meldung" role="status" translate="no" hidden></p>
 
         <details id="liste-bild" class="klappe bild-kasten">
           <summary>Bildzeichen – für Computer ohne Kamera</summary>
@@ -328,13 +344,12 @@
 
           <h3>1. Klassenliste mit Bildzeichen speichern</h3>
           <p class="klein">Damit Nachdrucke und neue PC-Listen dasselbe Bild zeigen, speichern Sie die Liste mit den Bildzeichen. Die Datei hat dieselben
-            Zeilen, Spalten und Trennzeichen wie Ihre Liste – nur die Spalte „Bildzeichen“ ist gefüllt bzw. kommt dazu.</p>
+            Zeilen, Spalten und Trennzeichen wie Ihre Liste (samt Ihren Änderungen in der Tabelle) – nur die Spalte „Bildzeichen“ ist gefüllt bzw. kommt dazu.</p>
           <p class="meldung warnung klein"><strong>Die Datei enthält wie Ihre bisherige Liste alle Passwörter</strong> – bewahren Sie sie genauso sicher auf.
             <strong>Sie ersetzt Ihre bisherige Liste:</strong> Laden Sie künftig diese Datei und löschen Sie die alte.</p>
           <div class="knopfzeile">
-            <button type="button" id="liste-csv-speichern" class="knopf">Klassenliste mit Bildzeichen speichern (CSV)</button>
+            <button type="button" id="liste-bild-csv-speichern" class="knopf">Klassenliste mit Bildzeichen speichern (CSV)</button>
           </div>
-          <p id="liste-csv-status" class="meldung" role="status" translate="no" hidden></p>
 
           <h3>2. PC-Liste für Computer ohne Kamera</h3>
           <p class="klein">Die PC-Liste gehört auf die Computer, auf denen das Programm <strong>„ByCS Karten-Login“</strong> läuft: Laden Sie sie dort
@@ -354,11 +369,38 @@
           <p id="liste-pc-status" class="meldung" role="status" translate="no" hidden></p>
         </details>
 
-        <div class="tabellen-rahmen">
-          <table id="liste-tabelle" class="tabelle" translate="no">
-            <thead><tr><th scope="col">Zeile</th><th scope="col">Name</th><th scope="col">Klasse</th><th scope="col" id="liste-spalte-bild" hidden>Bildzeichen</th><th scope="col">Kennung</th><th scope="col">Passwort</th><th scope="col">Prüfung</th></tr></thead>
-            <tbody></tbody>
-          </table>
+        <div id="liste-editor">
+          <div class="editor-kopf">
+            <h3 id="liste-editor-titel">Die Liste – hier können Sie alles ändern</h3>
+            <button type="button" id="liste-passwoerter-zeigen" class="knopf klein-knopf" aria-pressed="false" aria-controls="liste-tabelle">Passwörter zeigen</button>
+          </div>
+          <p class="klein">Jede Änderung wird sofort geprüft. <strong>Tab</strong> = nächstes Feld, <strong>Eingabetaste</strong> = nächste Zeile
+            (in der letzten Zeile beginnt eine neue). Bildzeichen: auf das Feld klicken und eines der 50 Bilder wählen – leer gelassen, teilt die Seite eines zu.
+            Passwörter sind verdeckt; zeigen Sie sie nur, wenn niemand mitliest (Beamer, geteilter Bildschirm).</p>
+          <div class="tabellen-rahmen">
+            <table id="liste-tabelle" class="tabelle editor" translate="no" aria-labelledby="liste-editor-titel">
+              <thead><tr></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="knopfzeile">
+            <button type="button" id="liste-zeile-neu" class="knopf">Zeile hinzufügen</button>
+          </div>
+          <p id="liste-editor-status" class="meldung" role="status" aria-live="polite" hidden><span id="liste-editor-status-text"></span>
+            <button type="button" id="liste-rueckgaengig" class="knopf klein-knopf" hidden>Rückgängig</button></p>
+        </div>
+      </div>
+
+      <!-- Auswahl eines Bildzeichens für eine Zeile der Tabelle (eine einzige Auswahl für alle Zeilen) -->
+      <div id="bildwahl" class="bildwahl-ebene" hidden>
+        <div class="bildwahl-fenster" role="dialog" aria-modal="true" aria-labelledby="bildwahl-titel" aria-describedby="bildwahl-text">
+          <h3 id="bildwahl-titel">Bildzeichen wählen</h3>
+          <p id="bildwahl-text" class="klein">Ein Bild antippen (oder mit den Pfeiltasten wählen und die Eingabetaste drücken). Esc schließt, ohne etwas zu ändern.</p>
+          <div id="bildwahl-raster" class="bildraster" role="group" aria-label="Die 50 Bildzeichen"></div>
+          <div class="knopfzeile">
+            <button type="button" id="bildwahl-automatisch" class="knopf">Automatisch zuteilen (Feld leeren)</button>
+            <button type="button" id="bildwahl-abbrechen" class="knopf leise">Abbrechen</button>
+          </div>
         </div>
       </div>
     </section>
@@ -368,6 +410,7 @@
       <h2>Drucken</h2>
       <p id="druck-hinweis" class="meldung" role="status" aria-live="polite" hidden></p>
       <p id="druck-bild-hinweis" class="meldung warnung" role="status" hidden></p>
+      <p id="druck-beispiel-hinweis" class="meldung warnung" role="status" hidden></p>
       <p id="druck-ungesichert" class="meldung warnung" hidden>
         <strong>Der Schul-Schlüssel ist noch nicht gesichert.</strong> Bitte laden Sie ihn zuerst als Datei herunter und bestätigen
         Sie dort, dass er sicher abgelegt ist – ohne ihn lassen sich die gedruckten Karten später nicht verwenden.

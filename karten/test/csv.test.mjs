@@ -8,6 +8,7 @@ import {
   dekodiere, zerlege, erkenneTrennzeichen, normalisiere, rolleVonUeberschrift, ordneZu, baueKarten,
   leseListe, beschreibeSpalten, pruefeZuordnung, schreibeCsv, beispielDatei, ListenFehler, hinweiseZurListe, istStartpasswortTitel,
   BEISPIEL_ZEILEN, BEISPIEL_VERDECKT, MAX_BYTES, MAX_ZEILEN,
+  neueListe, teileName, istBeispielKennung, dateinameListe, listeAlsCsv, SPALTEN_TITEL, NEUE_LISTE_ROLLEN, BEISPIEL_TEXT,
 } from '../webapp/js/csv.js';
 import { MAX_ZUGANGSDATEN_BYTES } from '../webapp/js/pruefung.js';
 
@@ -431,4 +432,70 @@ test('CSV schreiben: Felder mit Trennzeichen, Anführungszeichen, Zeilenumbruch 
   const zeilen = [['a', 'b;c', 'sagt "x"', ' rand ', 'zwei\nzeilen', '']];
   assert.equal(schreibeCsv(zeilen), 'a;"b;c";"sagt ""x""";" rand ";"zwei\nzeilen";\r\n');
   assert.deepEqual(zerlege(schreibeCsv(zeilen), ';'), zeilen, 'hin und zurück');
+});
+
+// ---------------------------------------------------------------------------------------------
+// Liste in der Seite bearbeiten oder selbst eintragen
+// ---------------------------------------------------------------------------------------------
+
+test('Neue Liste: Überschriften Vorname bis Bildzeichen, Semikolon – und die Seite erkennt sie selbst wieder', () => {
+  const neu = neueListe();
+  assert.deepEqual(neu.zeilen, [['Vorname', 'Nachname', 'Klasse', 'Kennung', 'Passwort', 'Bildzeichen']]);
+  assert.equal(neu.trennzeichen, ';');
+  assert.equal(neu.kopfIndex, 0);
+  assert.deepEqual(neu.zuordnung, { name: -1, vorname: 0, nachname: 1, klasse: 2, kennung: 3, passwort: 4, bild: 5 });
+  assert.deepEqual(neu.zeilen[0], NEUE_LISTE_ROLLEN.map((r) => SPALTEN_TITEL[r]));
+  // gespeichert und wieder geladen: dieselbe Zuordnung, sicher erkannt
+  const zeilen = [...neu.zeilen, ['Zoë', 'Çelik', '5a', 'zoe.celik', 'Grün;"7"', '']];
+  const wieder = leseListe(listeAlsCsv({ zeilen, trennzeichen: ';' }));
+  assert.equal(wieder.sicher, true);
+  assert.equal(wieder.kodierung, 'UTF-8');
+  assert.deepEqual(wieder.zuordnung, neu.zuordnung);
+  assert.deepEqual(wieder.zeilen, zeilen);
+  // zwei Aufrufe teilen nichts
+  neueListe().zeilen[0][0] = 'verändert';
+  assert.equal(neueListe().zeilen[0][0], 'Vorname');
+});
+
+test('Liste als CSV: UTF-8 mit BOM, Zeilenende CR LF, Trennzeichen wie angegeben; alle Spalten und Zeilen unverändert', () => {
+  const zeilen = [['Name', 'Notiz', 'Kennung', 'Passwort'], ['Muster, Max', 'sagt "hallo"', 'max.muster', ' Rand '], [''], ['Mia', '', 'mia.m', 'zwei\nzeilen']];
+  const bytes = listeAlsCsv({ zeilen, trennzeichen: ',' });
+  assert.deepEqual([...bytes.subarray(0, 3)], [0xEF, 0xBB, 0xBF]);
+  const text = new TextDecoder().decode(bytes.subarray(3));
+  assert.equal(text, 'Name,Notiz,Kennung,Passwort\r\n"Muster, Max","sagt ""hallo""",max.muster," Rand "\r\n\r\nMia,,mia.m,"zwei\nzeilen"\r\n');
+  assert.deepEqual(zerlege(text, ','), zeilen, 'hin und zurück');
+});
+
+test('Name verteilen: erstes Wort Vorname, Rest Nachname; zusammengesetzt wieder derselbe Name', () => {
+  assert.deepEqual(teileName('Lena von der Heide'), { vorname: 'Lena', nachname: 'von der Heide' });
+  assert.deepEqual(teileName('  Max   Muster '), { vorname: 'Max', nachname: 'Muster' });
+  assert.deepEqual(teileName('Cher'), { vorname: 'Cher', nachname: '' });
+  assert.deepEqual(teileName(''), { vorname: '', nachname: '' });
+  assert.deepEqual(teileName(null), { vorname: '', nachname: '' });
+  for (const name of ['Lena von der Heide', 'Zoë Çelik-Weiß', 'Jürgen Müßig, Jr.']) {
+    const { vorname, nachname } = teileName(name);
+    const k = baueKarten([['Vorname', 'Nachname', 'Kennung', 'Passwort'], [vorname, nachname, 'k.k', 'Pw-1']], 0, { name: -1, vorname: 0, nachname: 1, klasse: -1, kennung: 2, passwort: 3, bild: -1 });
+    assert.equal(k[0].name, name);
+  }
+});
+
+test('Beispiel-Konten: alle Kennungen der Beispiel-Datei werden erkannt (auch anders geschrieben), andere nicht', () => {
+  for (const zeile of BEISPIEL_ZEILEN.slice(1)) {
+    assert.equal(istBeispielKennung(zeile[3]), true, zeile[3]);
+    assert.equal(istBeispielKennung(` ${zeile[3].toUpperCase()} `), true);
+  }
+  for (const andere of ['max.muster', 'mia.musterfrau2', 'tom', '', null, undefined]) assert.equal(istBeispielKennung(andere), false, String(andere));
+  assert.match(BEISPIEL_TEXT, /erfundene Beispiel-Konten/);
+  assert.match(BEISPIEL_TEXT, /anmelden kann man sich damit nicht/);
+});
+
+test('Dateiname der gespeicherten Liste: wie die geladene Datei (Endung klein), sonst "Klassenliste.csv"', () => {
+  assert.equal(dateinameListe('5a.CSV'), '5a.csv');
+  assert.equal(dateinameListe('Klasse 4a.csv'), 'Klasse 4a.csv');
+  assert.equal(dateinameListe('export.txt'), 'export.txt');
+  assert.equal(dateinameListe('liste'), 'liste.csv');
+  assert.equal(dateinameListe('a/b:c.csv'), 'a-b-c.csv');
+  assert.equal(dateinameListe(null), 'Klassenliste.csv');
+  assert.equal(dateinameListe(''), 'Klassenliste.csv');
+  assert.equal(dateinameListe('.csv'), 'Klassenliste.csv');
 });

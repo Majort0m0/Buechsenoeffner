@@ -756,3 +756,65 @@ export function pcListenDateiname(kinder, schluesselKennung, jetzt = new Date())
   const datum = `${jetzt.getFullYear()}-${String(jetzt.getMonth() + 1).padStart(2, '0')}-${String(jetzt.getDate()).padStart(2, '0')}`;
   return `PC-Liste ${klasse || datum} (${dateinamenTeil(schluesselKennung, 8)}).bycsliste`;
 }
+
+// ---------------------------------------------------------------------------------------------
+// 8. Liste in der Seite bearbeiten oder selbst eintragen
+// ---------------------------------------------------------------------------------------------
+
+/** Überschriften für Spalten, die die Seite selbst anlegt – dieselben, die die Erkennung oben sicher wiederfindet. */
+export const SPALTEN_TITEL = Object.freeze({
+  vorname: 'Vorname', nachname: 'Nachname', name: 'Name', klasse: 'Klasse', kennung: 'Kennung', passwort: 'Passwort', bild: BILD_SPALTE,
+});
+/** Spalten einer Liste, die in der Seite neu angefangen wird (in dieser Reihenfolge). */
+export const NEUE_LISTE_ROLLEN = Object.freeze(['vorname', 'nachname', 'klasse', 'kennung', 'passwort', 'bild']);
+
+/**
+ * Eine leere Liste mit Überschriften – so, als wäre eine Datei mit nur dieser Kopfzeile geladen worden (Trennzeichen Semikolon).
+ * @returns {{trennzeichen:string, zeilen:string[][], kopfIndex:number, zuordnung:Record<string,number>}}
+ */
+export function neueListe() {
+  const zuordnung = leereZuordnung();
+  NEUE_LISTE_ROLLEN.forEach((rolle, i) => { zuordnung[rolle] = i; });
+  return { trennzeichen: ';', zeilen: [NEUE_LISTE_ROLLEN.map((rolle) => SPALTEN_TITEL[rolle])], kopfIndex: 0, zuordnung };
+}
+
+/**
+ * Einen ganzen Namen auf Vor- und Nachname verteilen: das erste Wort ist der Vorname, der Rest der Nachname
+ * ("Lena von der Heide" -> "Lena" / "von der Heide"). Zusammengesetzt steht auf der Karte wieder genau derselbe Name.
+ */
+export function teileName(name) {
+  const text = einzeilig(String(name ?? ''));
+  const i = text.indexOf(' ');
+  return i < 0 ? { vorname: text, nachname: '' } : { vorname: text.slice(0, i), nachname: text.slice(i + 1) };
+}
+
+/** So erklärt die Seite die Konten aus der Beispiel-Datei (Klassenliste, PC-Liste, Drucken). */
+export const BEISPIEL_TEXT = 'Das sind erfundene Beispiel-Konten. Damit können Sie Karten, Bildzeichen und PC-Liste ausprobieren – '
+  + 'anmelden kann man sich damit nicht. Für einen echten Test tragen Sie eine Zeile mit einem echten Konto ein.';
+
+const BEISPIEL_KENNUNGEN = new Set(BEISPIEL_ZEILEN.slice(1).map((zeile) => zeile[3].toLowerCase()));
+
+/**
+ * Stammt diese Kennung aus der Beispiel-Datei? Diese Konten sind erfunden – damit lassen sich Karten, Bildzeichen und
+ * PC-Liste ausprobieren, anmelden kann man sich damit nicht.
+ */
+export function istBeispielKennung(kennung) {
+  return BEISPIEL_KENNUNGEN.has(String(kennung ?? '').trim().toLowerCase());
+}
+
+/** Dateiname für die gespeicherte Liste (ohne Bildzeichen): wie die geladene Datei – sonst "Klassenliste.csv". */
+export function dateinameListe(originalName) {
+  const name = String(originalName ?? '');
+  const endung = (/\.(csv|txt|tsv)$/i.exec(name)?.[0] ?? '.csv').toLowerCase();
+  const basis = dateinamenTeil(name.replace(/\.(csv|txt|tsv)$/i, ''));
+  return `${basis || 'Klassenliste'}${endung}`;
+}
+
+/**
+ * Die Tabelle unverändert als CSV-Datei (UTF-8 mit Kennzeichen am Anfang, Zeilenende wie unter Windows) – für das Speichern,
+ * wenn Bildzeichen kein Thema sind: Dann kommt keine Spalte "Bildzeichen" dazu und es wird nichts zugeteilt.
+ * @param {{zeilen:string[][], trennzeichen:string}} liste
+ */
+export function listeAlsCsv({ zeilen, trennzeichen }) {
+  return mitBom(schreibeCsv(zeilen, trennzeichen));
+}

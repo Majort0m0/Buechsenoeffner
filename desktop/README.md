@@ -27,14 +27,14 @@ Gut zu wissen:
 
 ### Programm starten
 
-| Computer | Datei (nach dem Bauen im Ordner `release`, siehe Abschnitt 6) |
+| Computer | Datei (auf der GitHub-Seite des Projekts unter **Releases**, oder nach dem Bauen im Ordner `release`, siehe Abschnitt 6) |
 |---|---|
-| Mac mit Apple-Chip (M1 oder neuer) | `ByCS-Karten-Login-0.1.0-Mac-arm64.dmg` |
-| Mac mit Intel-Prozessor | `ByCS-Karten-Login-0.1.0-Mac-x64.dmg` |
-| Windows 10 / 11 (64 Bit) | `ByCS-Karten-Login-0.1.0-Windows-Installation.exe` |
-| Windows ohne Installation | `ByCS-Karten-Login-0.1.0-Windows.zip` entpacken, darin `ByCS Karten-Login.exe` starten |
+| Mac mit Apple-Chip (M1 oder neuer) | `ByCS-Karten-Login-0.2.0-Mac-arm64.dmg` |
+| Mac mit Intel-Prozessor | `ByCS-Karten-Login-0.2.0-Mac-x64.dmg` |
+| Windows 10 / 11 (64 Bit) | `ByCS-Karten-Login-0.2.0-Windows-Installation.exe` |
+| Windows ohne Installation | `ByCS-Karten-Login-0.2.0-Windows.zip` entpacken, darin `ByCS Karten-Login.exe` starten |
 
-Die Mac-Programme brauchen macOS 13 oder neuer. Mac: `.dmg` öffnen und das Programm in den Ordner „Programme“ ziehen. Windows: Installationsdatei doppelklicken – sie richtet das Programm nur für das angemeldete Benutzerkonto ein und braucht keine Administrator-Rechte. Beim ersten Start warnen Mac und Windows; was dann zu tun ist, steht in Abschnitt 4.
+Die Mac-Programme brauchen macOS 13 oder neuer. Mac: `.dmg` öffnen und das Programm in den Ordner „Programme“ ziehen (daneben liegt „Bitte zuerst lesen.txt“ mit den Schritten für die Warnung beim ersten Start). Windows: Installationsdatei doppelklicken – sie richtet das Programm nur für das angemeldete Benutzerkonto ein und braucht keine Administrator-Rechte. Beim ersten Start warnen Mac und Windows; was dann zu tun ist, steht in Abschnitt 4.
 
 **Nur ausprobieren (Mac):** Doppelklick auf **„ByCS Karten-Login starten.command“** in diesem Ordner. Das startet das Programm direkt aus dem Projekt; es öffnet sich zusätzlich ein Textfenster, das offen bleiben muss. Voraussetzung ist das kostenlose Node.js (https://nodejs.org, Version 20 oder neuer); beim allerersten Mal werden die nötigen Bausteine aus dem Internet geladen. Bei diesem Weg fragt der Mac in der Regel nach der Kamera-Erlaubnis für das Programm „Terminal“, weil das Programm aus dem Textfenster heraus gestartet wird.
 
@@ -123,6 +123,8 @@ Die Programme sind **nicht mit einem gekauften Hersteller-Zertifikat signiert**.
 
 ### Mac (Gatekeeper)
 
+Diese Schritte stehen auch in der Datei **„Bitte zuerst lesen.txt“**, die beim Öffnen der `.dmg`-Datei neben dem Programm erscheint.
+
 macOS 15 und neuer:
 
 1. Programm doppelklicken. Es erscheint sinngemäß: „‚ByCS Karten-Login‘ wurde nicht geöffnet. Apple konnte nicht überprüfen, ob ‚ByCS Karten-Login‘ frei von Schadsoftware ist …“ – auf **„Fertig“** klicken (nicht auf „In den Papierkorb legen“).
@@ -183,7 +185,7 @@ Im Terminal, in diesem Ordner (`desktop`):
 
 ### Installation durch die Systembetreuung (empfohlen für Computerräume)
 
-- **Windows, für alle Benutzerkonten und schreibgeschützt:** `ByCS-Karten-Login-0.1.0-Windows.zip` als Administrator nach `C:\Programme\ByCS Karten-Login` entpacken und eine Verknüpfung zu `ByCS Karten-Login.exe` für alle Benutzer anlegen (zum Beispiel im öffentlichen Startmenü). Die Installationsdatei (`…-Windows-Installation.exe`) legt das Programm dagegen im Profil des angemeldeten Kontos ab, wo jede Person mit diesem Konto es verändern kann.
+- **Windows, für alle Benutzerkonten und schreibgeschützt:** `ByCS-Karten-Login-0.2.0-Windows.zip` als Administrator nach `C:\Programme\ByCS Karten-Login` entpacken und eine Verknüpfung zu `ByCS Karten-Login.exe` für alle Benutzer anlegen (zum Beispiel im öffentlichen Startmenü). Die Installationsdatei (`…-Windows-Installation.exe`) legt das Programm dagegen im Profil des angemeldeten Kontos ab, wo jede Person mit diesem Konto es verändern kann.
 - **Mac:** Das Programm von einem Administrator-Konto aus in „Programme“ ziehen; die Kinder arbeiten mit einem Standard-Konto ohne Administrator-Rechte.
 - Den Schul-Schlüssel danach unter dem Konto einrichten, das die Kinder benutzen (Abschnitt 2).
 - Beides wurde nicht auf Schul-Computern ausprobiert; die Angaben beschreiben das übliche Verhalten von Windows und macOS.

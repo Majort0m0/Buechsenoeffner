@@ -94,7 +94,7 @@ async function starte() {
 
   verbindeReiter();
   uiSchluessel.init({ geheZu });
-  uiEinzel.init({ geheZu });
+  uiEinzel.init({ geheZu, fuegeZurListeHinzu: uiListe.fuegeKarteHinzu });
   uiListe.init({ geheZu });
   uiDruck.init();
   uiPruefen.init();

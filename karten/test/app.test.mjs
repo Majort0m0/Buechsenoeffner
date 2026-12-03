@@ -12,7 +12,7 @@ import * as original from '../../shared/bycs-karte.js';
 import {
   ENGINES, MAX, inMm, starteTestServer, starteFremdfalle, erstelleNetzwaechter, oeffneApp, geheZu,
   erzeugeSchluessel, ladeSchluessel, fuelleEinzelkarte, ladeListe, nachListe, bogenFertig, oeffneDruck,
-  leseQrVonSeite, leseQrMuster, fehlerkorrekturStufe, qrPng, weissesPng,
+  leseQrVonSeite, leseQrMuster, fehlerkorrekturStufe, qrPng, weissesPng, listenTabelle,
 } from './hilfe.mjs';
 
 const INDEX_DATEI = fileURLToPath(new URL('../webapp/index.html', import.meta.url));
@@ -41,8 +41,12 @@ function klassenliste(n) {
   return { kinder, csv };
 }
 
-/** Inhalt der Prüf-Tabelle der Klassenliste: je Zeile [Zeile, Name, Klasse, Kennung, Passwort, Prüfung] */
-const tabelle = (page) => page.$$eval('#liste-tabelle tbody tr', (zeilen) => zeilen.map((tr) => Array.from(tr.cells, (td) => td.innerText.replace(/\s+/g, ' ').trim())));
+/**
+ * Inhalt der Tabelle der Klassenliste: je Zeile [Zeile, Name, Klasse, Kennung, Passwort, Prüfung] – wie die frühere
+ * Prüf-Tabelle: Name so, wie er auf der Karte steht; leere Angaben als "–" bzw. "fehlt"; vom Passwort nur "vorhanden"/"fehlt".
+ */
+const tabelle = async (page) => (await listenTabelle(page))
+  .map((z) => [z.zeile, z.karte || z.name || '–', z.klasse || '–', z.kennung || 'fehlt', z.passwort, z.pruefung]);
 
 /** Anzahl der Seiten und Blattgröße (in mm) eines PDF aus Chromium. */
 function pdfSeiten(pdf) {

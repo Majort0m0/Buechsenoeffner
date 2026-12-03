@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 
 import { anmeldeSkript } from '../../shared/login-fill.js';
-import { erstelleAnmeldung } from '../src/main/anmeldung.js';
+import { BEISPIEL_KENNUNGEN, erstelleAnmeldung, istBeispielKonto } from '../src/main/anmeldung.js';
+import { BEISPIEL_ZEILEN } from '../../karten/webapp/js/csv.js';
 import { ZIELE } from '../src/main/regeln.js';
 
 const MAX = Object.freeze({ u: 'max.muster', p: 'Geheim-1234' });
@@ -129,8 +130,8 @@ function zeige(inhalt, url, { fertig = true } = {}) {
 }
 
 /** Startet eine Anmeldung und liefert den Seiteninhalt des ByCS-Fensters. */
-function starte(a, ziel = ZIELE.lernplattform) {
-  a.anmeldung.starte({ u: MAX.u, p: MAX.p }, ziel);
+function starte(a, ziel = ZIELE.lernplattform, { daten = { u: MAX.u, p: MAX.p }, ...opt } = {}) {
+  a.anmeldung.starte(daten, ziel, opt);
   return a.fenster.at(-1).webContents;
 }
 
@@ -205,6 +206,48 @@ test('Ohne lesbare Fehlermeldung der Seite gibt es trotzdem eine verständliche 
   zeige(inhalt, AKTION_URL);
   await durchatmen();
   assert.match(a.anmeldung.zustand().meldung, /nicht angenommen\. Vermutlich stimmen Kennung oder Passwort/);
+});
+
+/** Bis zur abgelehnten Anmeldung (ohne lesbare Meldung der Seite) und die Meldung im Startfenster liefern. */
+async function abgelehntMeldung(opt, fehler = '') {
+  const a = aufbau();
+  const inhalt = starte(a, ZIELE.lernplattform, opt);
+  zeige(inhalt, ANMELDE_URL);
+  inhalt.skripte[0].antworte(ABGESCHICKT);
+  await durchatmen();
+  inhalt.lage = { formular: true, fehler };
+  zeige(inhalt, AKTION_URL);
+  await durchatmen();
+  assert.equal(a.anmeldung.zustand().phase, 'ABGELEHNT');
+  return a.anmeldung.zustand().meldung;
+}
+
+test('Bildzeichen-Anmeldung abgelehnt: die Meldung spricht von der PC-Liste, nicht von einer Karte', async () => {
+  const meldung = await abgelehntMeldung({ herkunft: 'bildzeichen' });
+  assert.match(meldung, /Kennung oder Passwort in der PC-Liste nicht \(mehr\)/);
+  assert.doesNotMatch(meldung, /Karte/);
+  assert.match(meldung, /kein zweiter Versuch/);
+  assert.match(await abgelehntMeldung({}), /auf der Karte nicht \(mehr\)/, 'ohne Angabe: Karte');
+});
+
+test('Erfundenes Konto aus der Beispiel-Liste: klare Erklärung statt „Lehrkraft fragen“', async () => {
+  for (const herkunft of ['karte', 'bildzeichen']) {
+    const meldung = await abgelehntMeldung({ herkunft, daten: { u: 'Mia.Musterfrau ', p: 'Apfel-Wolke-27' } });
+    assert.match(meldung, /frei erfundenes Konto aus der Beispiel-Liste/);
+    assert.match(meldung, /echtes Konto/);
+    assert.doesNotMatch(meldung, /Lehrkraft fragen/);
+  }
+  const mitSeite = await abgelehntMeldung({ daten: { u: 'tom.tester', p: 'Regen+Bogen7' } }, 'Ungültige Kennung oder ungültiges Passwort.');
+  assert.match(mitSeite, /nicht angenommen: „Ungültige Kennung oder ungültiges Passwort\.“ Das ist ein frei erfundenes Konto/);
+  assert.doesNotMatch(await abgelehntMeldung({ daten: { u: 'max.muster', p: 'x-1' } }), /Beispiel/);
+});
+
+test('Die Beispiel-Kennungen im Programm sind genau die der Beispiel-Liste im Kartengenerator', () => {
+  const ausListe = BEISPIEL_ZEILEN.slice(1).map((z) => z[3].toLowerCase());
+  assert.deepEqual([...BEISPIEL_KENNUNGEN].sort(), ausListe.sort());
+  assert.equal(istBeispielKonto(' BEN.BEISPIEL '), true);
+  assert.equal(istBeispielKonto('ben.beispiel2'), false);
+  assert.equal(istBeispielKonto(undefined), false);
 });
 
 test('Text von der Internetseite wird gesäubert, bevor er im Startfenster erscheint', async () => {

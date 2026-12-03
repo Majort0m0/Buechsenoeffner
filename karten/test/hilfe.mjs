@@ -167,6 +167,37 @@ export async function nachListe(page, handlung) {
   await page.waitForFunction((alt) => Number(document.querySelector('#tab-liste').dataset.stand ?? 0) > alt, vorher);
 }
 
+/**
+ * Die Tabelle der Klassenliste so lesen, wie die Lehrkraft sie sieht: je Zeile die Werte der Eingabefelder und die Prüfung.
+ * Vom Passwort nur, ob eines eingetragen ist – nie der Wert selbst.
+ * @returns {Promise<{zeile:string, name:string, vorname:string, nachname:string, klasse:string, kennung:string,
+ *   passwort:'vorhanden'|'fehlt', bild:string, pruefung:string, karte:string, art:string}[]>}
+ *   name: die Namensfelder der Zeile zusammen; karte: der Name, wie er auf der Karte steht – nur, wenn er davon abweicht;
+ *   bild: Text des Bildzeichen-Felds (z. B. "Igel", "Igel (neu)", "automatisch", "unbekannt"); art: Klasse der Zeile
+ */
+export function listenTabelle(page) {
+  return page.$$eval('#liste-tabelle tbody tr', (zeilen) => zeilen.map((tr) => {
+    const wert = (feld) => tr.querySelector(`input[data-feld="${feld}"]`)?.value ?? '';
+    const einzeilig = (s) => s.replace(/\s+/g, ' ').trim();
+    const pruefung = tr.querySelector('.pruefung');
+    const aufKarte = pruefung.querySelector('.auf-karte');
+    const ohneKarte = Array.from(pruefung.childNodes).filter((n) => n !== aufKarte).map((n) => n.innerText ?? n.textContent).join(' ');
+    return {
+      zeile: tr.cells[0].innerText.trim(),
+      name: einzeilig(['vorname', 'nachname', 'name'].map(wert).join(' ')),
+      vorname: wert('vorname'),
+      nachname: wert('nachname'),
+      klasse: einzeilig(wert('klasse')),
+      kennung: wert('kennung').trim(),
+      passwort: wert('passwort') ? 'vorhanden' : 'fehlt',
+      bild: einzeilig(tr.querySelector('.bild-zelle').innerText),
+      pruefung: einzeilig(ohneKarte),
+      karte: aufKarte ? einzeilig(aufKarte.innerText).replace(/^Auf der Karte:\s*/, '') : '',
+      art: tr.className,
+    };
+  }));
+}
+
 /** Warten, bis der Druckbogen zum aktuellen Stand der Eingaben passt. */
 export const bogenFertig = (page, zusatz = '') => page.waitForSelector(`#druckbereich[data-bereit="ja"]${zusatz}`, { state: 'attached' });
 

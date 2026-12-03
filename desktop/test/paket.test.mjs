@@ -89,13 +89,15 @@ test('Das echte Internet kann nur das Skript für die eine Probe-Anmeldung von H
     .filter((datei) => /ECHTES_NETZ|echtesNetz/.test(readFileSync(datei, 'utf8')))
     .map((datei) => path.relative(DESKTOP, datei).split(path.sep).join('/'))
     .sort();
-  assert.deepEqual(kenner, ['src/main/testmodus.js', 'test/hilfe.mjs', 'test/live-anmeldung.mjs', 'test/paket.test.mjs']);
+  assert.deepEqual(kenner, ['src/main/testmodus.js', 'test/hilfe.mjs', 'test/live-anmeldung.mjs', 'test/live-bildzeichen.mjs', 'test/paket.test.mjs']);
   // "npm test" erfasst nur Dateien, die auf .test.mjs enden – das Skript für die Probe-Anmeldung gehört nicht dazu
   const paket = JSON.parse(lies('package.json'));
   assert.equal(paket.scripts.test, 'node --test "test/**/*.test.mjs"');
   for (const [name, befehl] of Object.entries(paket.scripts)) assert.ok(!/live/i.test(befehl), `Befehl "${name}" startet keine echte Anmeldung`);
-  // ohne ausdrücklichen Zusatz tut das Skript nichts
-  assert.match(lies('test', 'live-anmeldung.mjs'), /if \(ECHT === TROCKEN\) \{[^}]*process\.exit\(2\);/s);
+  // ohne ausdrücklichen Zusatz tun die Skripte nichts
+  for (const skript of ['live-anmeldung.mjs', 'live-bildzeichen.mjs']) {
+    assert.match(lies('test', skript), /if \(ECHT === TROCKEN\) \{[^}]*process\.exit\(2\);/s, skript);
+  }
 });
 
 test('Kein "remote"-Modul, kein Ausführen von Text als Programm, Skripte in Seiten nur an den bekannten Stellen', () => {
@@ -420,3 +422,39 @@ test('Ein verändertes Programm-Archiv startet nicht; Dateien neben dem Archiv w
     await rm(ordner, { recursive: true, force: true, maxRetries: 3 });
   }
 });
+
+// ---------- Die DMG: Programm, Ordner "Programme" und der Hinweis zur Warnung beim ersten Start ----------
+
+const DMG_HINWEIS = path.join(DESKTOP, 'build', 'dmg', 'Bitte zuerst lesen.txt');
+
+test('Hinweis für die DMG: erklärt die Warnung beim ersten Start und ist in den Bau-Einstellungen eingetragen', () => {
+  const text = readFileSync(DMG_HINWEIS, 'utf8');
+  assert.ok(text.startsWith('\uFEFF'), 'mit Kennzeichen für UTF-8, damit TextEdit die Umlaute richtig zeigt');
+  for (const muss of [/in den Ordner|auf den Ordner „Programme“/, /nicht mit einem gekauften Hersteller-Zertifikat/, /Datenschutz & Sicherheit/,
+    /„Dennoch öffnen“/, /NICHT auf „In den Papierkorb legen“/, /macOS 13.*14/, /Rechtsklick.*„Öffnen“/, /„beschädigt“/, /xattr -dr com\.apple\.quarantine/]) {
+    assert.match(text, muss);
+  }
+  const dmg = lies('electron-builder.yml').split('\ndmg:')[1].split('\nwin:')[0];
+  assert.match(dmg, /type: link\s+path: \/Applications/);
+  assert.match(dmg, /type: file\s+path: "build\/dmg\/Bitte zuerst lesen\.txt"/);
+});
+
+const DMGS = ['arm64', 'x64'].map((arch) => path.join(DESKTOP, 'release', `ByCS-Karten-Login-${JSON.parse(lies('package.json')).version}-Mac-${arch}.dmg`))
+  .filter((datei) => existsSync(datei));
+
+for (const dmg of DMGS) {
+  test(`${path.basename(dmg)}: enthält Programm, Verweis auf „Programme“ und den Hinweis „Bitte zuerst lesen“`, { skip: process.platform !== 'darwin' && 'DMG-Dateien lassen sich nur auf dem Mac öffnen' }, async () => {
+    const ordner = await mkdtemp(path.join(tmpdir(), 'bycs-dmg-'));
+    const einhaengen = path.join(ordner, 'dmg');
+    await starte('/usr/bin/hdiutil', ['attach', '-nobrowse', '-readonly', '-noautoopen', '-mountpoint', einhaengen, dmg]);
+    try {
+      const inhalt = readdirSync(einhaengen).filter((n) => !n.startsWith('.')).sort();
+      assert.deepEqual(inhalt, ['Applications', 'Bitte zuerst lesen.txt', `${NAME}.app`]);
+      assert.deepEqual(readFileSync(path.join(einhaengen, 'Bitte zuerst lesen.txt')), readFileSync(DMG_HINWEIS), 'Byte für Byte der Hinweis aus build/dmg');
+      assert.ok(existsSync(path.join(einhaengen, `${NAME}.app`, 'Contents', 'Resources', 'app.asar')));
+    } finally {
+      await starte('/usr/bin/hdiutil', ['detach', einhaengen, '-force']).catch(() => {});
+      await rm(ordner, { recursive: true, force: true, maxRetries: 3 });
+    }
+  });
+}

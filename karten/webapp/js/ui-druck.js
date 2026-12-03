@@ -3,6 +3,7 @@
 import { $, entprellt, zeigeMeldung } from './hilfen.js';
 import { zustand, melde, beiAenderung, druckbareListe, einzelErgibtKarte, kartenInhalt, listenKartenFuer } from './zustand.js';
 import { baueBogen, bilderGeladen, brauchtBild, KARTEN_JE_SEITE, INHALTE } from './karte.js';
+import { istBeispielKennung, BEISPIEL_TEXT } from './csv.js';
 
 const BLATTBREITE_PX = 210 * 96 / 25.4; // 210 mm in Bildschirm-Pixeln
 /** Zählt jede Änderung. Ein Aufbau, der mit einem älteren Stand begonnen hat, verwirft sein Ergebnis. */
@@ -54,6 +55,13 @@ function zeichneBildHinweis() {
   zeigeMeldung($('#druck-bild-hinweis'), teile.join(' '), 'warnung');
 }
 
+/** Stehen auf dem Bogen Konten aus der Beispiel-Datei? Die sind erfunden – mit diesen Karten kann man sich nicht anmelden. */
+function zeichneBeispielHinweis() {
+  const anzahl = kartenFuerDruck().filter((k) => istBeispielKennung(k.kennung)).length;
+  const text = anzahl ? `Achtung: ${anzahl === 1 ? '1 Karte gehört' : `${anzahl} Karten gehören`} zu einem Konto aus der Beispiel-Datei. ${BEISPIEL_TEXT}` : '';
+  zeigeMeldung($('#druck-beispiel-hinweis'), text, 'warnung');
+}
+
 function zeichneAuswahl() {
   const anzahl = listenKartenFuer(kartenInhalt('liste')).length;
   const einzelDa = einzelDaFuer(kartenInhalt('einzel'));
@@ -78,6 +86,7 @@ function zeichneAuswahl() {
   const inhalt = kartenInhalt(anzeigeQuelle());
   for (const wert of INHALTE) $(`#druck-inhalt-${wert}`).checked = wert === inhalt;
   zeichneBildHinweis();
+  zeichneBeispielHinweis();
 }
 
 /**

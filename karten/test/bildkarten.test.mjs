@@ -18,7 +18,7 @@ import { oeffneListe, zugangAusEintrag } from '../../shared/bycs-liste.js';
 import { BILDZEICHEN } from '../../shared/bildzeichen.js';
 import {
   ENGINES, MAX, starteTestServer, starteFremdfalle, erstelleNetzwaechter, oeffneApp, geheZu,
-  ladeSchluessel, fuelleEinzelkarte, ladeListe, nachListe, bogenFertig, leseQrVonSeite,
+  ladeSchluessel, fuelleEinzelkarte, ladeListe, nachListe, bogenFertig, leseQrVonSeite, listenTabelle,
 } from './hilfe.mjs';
 
 const nameVon = (nr) => BILDZEICHEN.find((b) => b.nr === nr).name;
@@ -39,15 +39,20 @@ after(async () => {
   await server?.schliessen();
 });
 
-/** Prüf-Tabelle der Klassenliste: je Zeile der Text aller Zellen */
-const tabelle = (page) => page.$$eval('#liste-tabelle tbody tr', (zeilen) => zeilen.map((tr) => Array.from(tr.cells, (td) => td.innerText.replace(/\s+/g, ' ').trim())));
-/** Überschriften der sichtbaren Spalten der Prüf-Tabelle */
+/**
+ * Tabelle der Klassenliste: je Zeile [Zeile, Name, Klasse, Bildzeichen, Kennung, Passwort, Prüfung] – wie die frühere
+ * Prüf-Tabelle (Name wie auf der Karte; vom Passwort nur "vorhanden"/"fehlt").
+ */
+const tabelle = async (page) => (await listenTabelle(page))
+  .map((z) => [z.zeile, z.karte || z.name || '–', z.klasse || '–', z.bild, z.kennung || 'fehlt', z.passwort, z.pruefung]);
+/** Überschriften der sichtbaren Spalten der Tabelle */
 const spalten = (page) => page.$$eval('#liste-tabelle thead th', (th) => th.filter((t) => !t.hidden).map((t) => t.innerText.trim()));
-/** Spalte "Bildzeichen" der Prüf-Tabelle: Name des Bildes ohne den Zusatz "(neu)" */
+/** Die Überschriften der Tabelle bei einer Liste mit Vor- und Nachname */
+const SPALTEN_VOR_NACH = ['Zeile', 'Vorname', 'Nachname', 'Klasse', 'Kennung', 'Passwort', 'Bildzeichen', 'Prüfung', ''];
+/** Feld "Bildzeichen" der Tabelle: Name des Bildes ohne den Zusatz "(neu)" */
 const bildSpalte = async (page) => {
-  const i = (await spalten(page)).indexOf('Bildzeichen');
-  assert.ok(i > 0, 'die Tabelle zeigt die Spalte „Bildzeichen“');
-  return (await tabelle(page)).map((z) => z[i].replace(/\s*\(neu\)$/, ''));
+  assert.ok((await spalten(page)).includes('Bildzeichen'), 'die Tabelle zeigt die Spalte „Bildzeichen“');
+  return (await tabelle(page)).map((z) => z[3].replace(/\s*\(neu\)$/, ''));
 };
 
 /** Einen Knopf drücken, der einen Download startet. @returns {Promise<{name:string, bytes:Buffer}>} */
@@ -120,7 +125,7 @@ for (const [engineName, engine] of ENGINES) {
         'Hana;Hof;4a;hana.hof;Pw-Hana-8;', // leer -> bekommt eines
       ].join('\r\n') + '\r\n';
       await ladeListe(page, csv);
-      assert.deepEqual(await spalten(page), ['Zeile', 'Name', 'Klasse', 'Bildzeichen', 'Kennung', 'Passwort', 'Prüfung']);
+      assert.deepEqual(await spalten(page), SPALTEN_VOR_NACH);
       const bilder = await bildSpalte(page);
       assert.deepEqual(bilder.slice(0, 7), ['Igel', 'Elefant', 'Frosch', 'Pinguin', 'unbekannt', 'Igel', 'Igel']);
       // Hana bekommt eines, das in der Klasse 4a noch frei ist; als neu gekennzeichnet
@@ -170,9 +175,10 @@ for (const [engineName, engine] of ENGINES) {
     test('Bildzeichen-Spalte von Hand zuordnen: unbekannte Überschrift -> Bedeutung „Bildzeichen“ wählen', async () => {
       const { context, page, fehler } = await oeffne();
       await ladeListe(page, 'Name;Klasse;Kennung;Passwort;Geheimnis\r\nMax Muster;5a;max.muster;Geheim-1234;Eule\r\nMia Musterfrau;5a;mia.musterfrau;Apfel-Wolke-27;8\r\n');
-      // Die Spalte ist unbekannt: QR-Karten wie bisher, keine Spalte "Bildzeichen" in der Tabelle
-      assert.deepEqual(await spalten(page), ['Zeile', 'Name', 'Klasse', 'Kennung', 'Passwort', 'Prüfung']);
-      assert.deepEqual((await tabelle(page)).map((z) => z.length), [6, 6]);
+      // Die Spalte ist unbekannt: QR-Karten wie bisher – das Feld "Bildzeichen" der Tabelle zeigt nur "automatisch", kein Bild
+      assert.deepEqual(await spalten(page), ['Zeile', 'Name', 'Klasse', 'Kennung', 'Passwort', 'Bildzeichen', 'Prüfung', '']);
+      assert.deepEqual((await tabelle(page)).map((z) => z[3]), ['automatisch', 'automatisch']);
+      assert.equal(await page.locator('#liste-tabelle img').count(), 0);
       await page.$eval('#liste-zuordnung', (d) => { d.open = true; });
       const optionen = await page.$$eval('#liste-spalten select[data-spalte="4"] option', (o) => o.map((x) => [x.value, x.textContent.trim()]));
       assert.ok(optionen.some(([wert, text]) => wert === 'bild' && text === 'Bildzeichen'), 'die Bedeutung „Bildzeichen“ ist wählbar');
@@ -193,7 +199,9 @@ for (const [engineName, engine] of ENGINES) {
         for (let i = 1; i <= 26; i++) kinder.push(`Kind${i};${klasse === '5a' ? 'A' : 'B'}${i};${klasse};k${i}.${klasse};Pw-${klasse}-${i}`);
       }
       await ladeListe(page, `Vorname;Nachname;Klasse;Kennung;Passwort\r\n${kinder.join('\r\n')}\r\n`);
-      assert.deepEqual(await spalten(page), ['Zeile', 'Name', 'Klasse', 'Kennung', 'Passwort', 'Prüfung']);
+      // ohne Spalte "Bildzeichen": Die Tabelle zeigt kein zugeteiltes Bild, nur "automatisch"
+      assert.ok((await tabelle(page)).every((z) => z[3] === 'automatisch'));
+      assert.equal(await page.locator('#liste-tabelle img').count(), 0);
       assert.equal(await page.$eval('#liste-bild', (d) => d.open), false, 'der Kasten „Bildzeichen“ bleibt zu');
       await page.click('#liste-weiter');
       await bogenFertig(page);

@@ -338,6 +338,76 @@ img.klein-bild { display: inline-block; width: 28px; height: 28px; vertical-alig
 .tabelle select { min-width: 13em; }
 .tabelle td.bild-zelle { white-space: nowrap; }
 
+/* Liste in der Seite bearbeiten: eine Zeile je Kind, Eingabefelder statt Text */
+.selbst-eintragen { margin: 14px 0; }
+.speicher-hinweis { margin-top: -6px; }
+.editor-kopf { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 20px 0 6px; }
+.editor-kopf h3 { margin: 0; }
+.tabelle.editor th, .tabelle.editor td { padding: 5px 6px; vertical-align: middle; }
+.tabelle.editor td.zahl { padding-left: 10px; }
+.tabelle.editor td.pruefung { min-width: 12em; padding: 6px 10px; font-size: 0.9rem; }
+.tabelle.editor input[type="text"] {
+  font-size: 16px; /* nicht kleiner – sonst zoomt das iPad beim Antippen */
+  width: 7em;
+  padding: 6px 7px;
+  border-width: 1px;
+  border-radius: 6px;
+}
+.tabelle.editor input[data-feld="klasse"] { width: 4em; }
+.tabelle.editor input[data-feld="kennung"] { width: 10em; font-family: var(--festbreit); font-size: 15px; }
+.tabelle.editor input[data-feld="name"] { width: 13em; }
+.tabelle.editor tr.mit-fehler input { border-color: #d9a39e; }
+.bildknopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 0.92rem;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  background: var(--flaeche);
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bildknopf:hover { border-color: var(--blau); background: var(--blau-hell); }
+.bildknopf.automatisch { color: var(--grau); font-style: italic; }
+.bildknopf.unbekannt { color: var(--rot); border-color: var(--rot); font-style: italic; }
+.bildknopf .klein { font-style: normal; }
+
+/* Auswahl eines Bildzeichens für eine Zeile: über der Seite, nicht im Druck (der zeigt nur den Druckbogen) */
+.bildwahl-ebene {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 30, 50, 0.45);
+}
+.bildwahl-fenster {
+  background: var(--flaeche);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  width: 100%;
+  max-width: 600px;
+  max-height: 100%;
+  overflow: auto;
+  box-shadow: 0 10px 40px rgba(15, 30, 50, 0.35);
+}
+.bildwahl-fenster .bildraster { max-width: none; }
+
+/* Einzelne Karte: Die Vorschau bleibt neben dem (langen) Formular stehen – auch unter dem Reiter-Balken nicht verdeckt */
+@media (min-width: 800px) and (min-height: 640px) {
+  .vorschau-kasten { position: sticky; top: 76px; }
+}
+
+/* Einzelne Karte: wie viele Karten in der Klassenliste gesammelt sind */
+.sammlung { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 12px; background: var(--blau-hell); border-radius: 10px; }
+
 .bild-kasten h3 { font-size: 1rem; margin-top: 18px; }
 #liste-pc-bezeichnung { max-width: 22em; }
 .bild-kasten .meldung p:last-child { margin-bottom: 0; }
