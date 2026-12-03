@@ -1,0 +1,30 @@
+# --- Zugangsdaten und Schlüssel: gehören NIE in ein Repository ---
+Bycs testzugang.txt
+*testzugang*
+*zugangsdaten*
+*schluessel*.txt
+*schlüssel*.txt
+*.key
+privat/
+
+# --- Echte Schülerlisten (Beispiel-Dateien in den Unterordnern bleiben erlaubt) ---
+/*.csv
+listen/
+
+# --- Fertig gebaute Kurzbefehle können einen echten Schul-Schlüssel enthalten ---
+kurzbefehl/dist/*
+!kurzbefehl/dist/LIESMICH.txt
+*.shortcut
+
+# --- Abhängigkeiten und Build-Ergebnisse ---
+node_modules/
+desktop/dist/
+desktop/out/
+desktop/release/
+*.dmg
+*.exe
+*.zip
+
+# --- System ---
+.DS_Store
+Thumbs.db

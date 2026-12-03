@@ -1,0 +1,236 @@
+// ByCS-Anmeldung mit QR-Karte – Skript für die Kurzbefehle-Aktion „JavaScript auf Webseite ausführen“.
+//
+// So arbeitet der Kurzbefehl auf dem iPad:
+//   1. „QR- oder Barcode scannen“ liest die Karte.
+//   2. „Base64-Codieren“ wandelt den gescannten Text um. Das Ergebnis besteht nur noch aus Buchstaben,
+//      Ziffern und den Zeichen + / = (eventuell mit Zeilenumbrüchen).
+//   3. Dieses Skript läuft in der geöffneten Safari-Seite. Der Kurzbefehl setzt das Ergebnis aus
+//      Schritt 2 unten zwischen die beiden schrägen Anführungszeichen (an die Stelle der Marke für
+//      die Karte). Das Skript entschlüsselt die Karte, trägt Kennung und Passwort ein und drückt
+//      genau einmal auf „Login“.
+//
+// Warum der Umweg über Base64? Kurzbefehle fügt den Inhalt einer Variable wortwörtlich in dieses
+// Skript ein. Ein böswillig gestalteter QR-Code könnte sonst eigenen Programmcode einschleusen.
+// Base64-Text enthält keines der Zeichen, mit denen man aus den schrägen Anführungszeichen
+// „ausbrechen“ könnte – deshalb darf an dieser Stelle NIE der gescannte Text selbst eingesetzt werden.
+//
+// Feste Regeln (dieselben wie in shared/login-fill.js und shared/bycs-karte.js):
+//   - Gearbeitet wird nur auf https://auth.bycs.de. Auf jeder anderen Seite hört das Skript sofort
+//     auf – noch bevor es die Karte oder den Schul-Schlüssel anfasst.
+//   - Eingetragen wird nur in das bekannte Anmeldeformular, und nur wenn es mit POST zum Anmeldedienst
+//     führt – auch wenn die Seite eine eigene Basis-Adresse (<base>) setzt oder der Knopf ein eigenes
+//     Ziel oder eine eigene Methode vorgibt. Felder und Knopf müssen zu genau diesem Formular gehören.
+//   - Pro Seite wird nur einmal abgeschickt (Markierung data-bycs-karte am Formular).
+//   - Zeigt die Seite schon eine Fehlermeldung, wird nichts abgeschickt (Schutz vor Kontosperre).
+//   - Es wird höchstens einmal auf „Login“ gedrückt.
+//   - Am Ende wird immer completion(...) aufgerufen: mit "OK" oder mit einem kurzen deutschen Satz.
+//     Kennung, Passwort und Schul-Schlüssel stehen nie in dieser Meldung.
+//
+// Diese Datei ist die lesbare Vorlage. build-kurzbefehl.mjs setzt den Schul-Schlüssel ein und baut
+// daraus den fertigen Kurzbefehl. Das fertige Skript enthält den Schul-Schlüssel – bitte wie einen
+// Schlüssel behandeln und nicht weitergeben.
+(function () {
+  'use strict';
+
+  // Stelle für die Karte: Zwischen den beiden schrägen Anführungszeichen steht im fertigen
+  // Kurzbefehl die Variable „Base64-Codiert“.
+  var KARTE_BASE64 = `KARTE_HIER_EINSETZEN`;
+  // Stelle für den Schul-Schlüssel (43 Zeichen aus dem Kartengenerator).
+  var SCHLUESSEL = 'SCHUL_SCHLUESSEL_HIER_EINSETZEN';
+
+  var OK = 'OK';
+  var LOGIN_HOST = 'auth.bycs.de';
+  var MELDUNG = {
+    FALSCHE_SEITE: 'Das ist nicht die ByCS-Anmeldeseite. Öffne die Lernplattform in Safari und starte den Kurzbefehl noch einmal. Siehst du schon Kurse? Dann ist schon jemand angemeldet. Sind es nicht deine, melde dich zuerst ab.',
+    KEIN_FORMULAR: 'Auf dieser Seite fehlt das Anmeldeformular. Lade die Seite neu und versuche es noch einmal.',
+    FORMULAR_FREMD: 'Das Anmeldeformular sieht anders aus als erwartet. Zur Sicherheit wurde nichts eingetragen. Bitte sag deiner Lehrkraft Bescheid.',
+    FEHLER_ANGEZEIGT: 'Die Seite zeigt schon eine Fehlermeldung. Damit dein Zugang nicht gesperrt wird, wurde nichts abgeschickt. Bitte sag deiner Lehrkraft Bescheid.',
+    SCHON_ABGESCHICKT: 'Die Anmeldung wurde gerade schon abgeschickt. Bitte warte einen Moment. Passiert nichts, lade die Seite neu.',
+    KNOPF_GESPERRT: 'Der Login-Knopf lässt sich gerade nicht drücken. Lade die Seite neu und versuche es noch einmal.',
+    KEIN_CODE: 'Es wurde kein QR-Code erkannt. Bitte versuche es noch einmal.',
+    KEINE_KARTE: 'Das ist keine ByCS-Anmeldekarte. Bitte halte deine Anmeldekarte vor die Kamera.',
+    ANDERER_SCHLUESSEL: 'Diese Karte passt nicht zu diesem iPad: Sie wurde mit einem anderen Schul-Schlüssel erstellt. Bitte sag deiner Lehrkraft Bescheid.',
+    BESCHAEDIGT: 'Die Karte konnte nicht gelesen werden. Bitte scanne sie noch einmal. Klappt es wieder nicht, brauchst du eine neue Karte.',
+    INHALT_UNGUELTIG: 'Auf der Karte stehen keine gültigen Zugangsdaten. Bitte sag deiner Lehrkraft Bescheid.',
+    SCHLUESSEL_UNGUELTIG: 'In diesem Kurzbefehl fehlt der Schul-Schlüssel. Bitte sag deiner Lehrkraft Bescheid.',
+    EINRICHTUNG: 'Der Kurzbefehl ist nicht richtig eingerichtet: Die gescannte Karte kommt nicht im Skript an. Bitte sag deiner Lehrkraft Bescheid.',
+    KEIN_WEBCRYPTO: 'Dieses Gerät kann die Karte auf dieser Seite nicht entschlüsseln. Bitte sag deiner Lehrkraft Bescheid.',
+    UNERWARTET: 'Unerwarteter Fehler im Kurzbefehl. Bitte sag deiner Lehrkraft Bescheid.'
+  };
+
+  // Rückmeldung an den Kurzbefehl – genau einmal, egal was passiert.
+  var gemeldet = false;
+  function melde(text) {
+    if (gemeldet) return;
+    gemeldet = true;
+    if (typeof completion === 'function') completion(text);
+  }
+
+  // Bei einem unerwarteten Fehler nur dessen Art nennen (z. B. "TypeError") – niemals den
+  // Fehlertext selbst, denn der könnte Daten enthalten.
+  function meldeUnerwartet(fehler) {
+    var art = fehler && typeof fehler.name === 'string' && /^[A-Za-z]{1,30}$/.test(fehler.name) ? ' (' + fehler.name + ')' : '';
+    melde(MELDUNG.UNERWARTET + art);
+  }
+
+  try {
+    // 1. Zuallererst: Sind wir überhaupt auf der ByCS-Anmeldeseite? Wenn nicht, ist hier Schluss.
+    if (location.protocol !== 'https:' || location.host !== LOGIN_HOST) {
+      melde(MELDUNG.FALSCHE_SEITE);
+      return;
+    }
+
+    var SELEKTOREN = {
+      formular: '#kc-form-login',
+      kennung: '#input-username',
+      passwort: '#input-password',
+      knopf: '#button-do-log-in',
+      fehler: '[id^="input-error"], .alert-error, #kc-error-message'
+    };
+    var MERKER = 'data-bycs-karte';
+    var PREFIX = 'BYCS1:';
+    // Zusatzdaten der Verschlüsselung: die Zeichen "BYCS1"
+    var AAD = new Uint8Array([66, 89, 67, 83, 49]);
+    var KEY_BYTES = 32, NONCE_BYTES = 12, ID_BYTES = 2, TAG_BYTES = 16;
+
+    // Führt eine Adresse zum ByCS-Anmeldedienst (https und richtiger Host)? Relative Adressen werden
+    // so aufgelöst wie beim Abschicken: gegen die Basis-Adresse der Seite (ein <base> zählt mit).
+    var zieltAufAnmeldedienst = function (adresse) {
+      var ziel;
+      try { ziel = new URL(adresse, document.baseURI); } catch (e) { ziel = null; }
+      return !!ziel && ziel.protocol === 'https:' && ziel.host === LOGIN_HOST;
+    };
+    // Ziel und Methode des Formulars über die Getter des Prototyps lesen – nicht über formular.action
+    // oder formular.method: Ein Feld namens "action" oder "method" würde diese sonst verdecken.
+    var formularAngabe = function (formular, name) {
+      return Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, name).get.call(formular);
+    };
+
+    // 2. Seite prüfen: Formular vorhanden, führt zum Anmeldedienst, keine Fehlermeldung zu sehen.
+    //    Liefert { meldung } oder die gefundenen Felder.
+    var pruefeSeite = function () {
+      if (location.protocol !== 'https:' || location.host !== LOGIN_HOST) return { meldung: MELDUNG.FALSCHE_SEITE };
+      var formular = document.querySelector(SELEKTOREN.formular);
+      var kennung = document.querySelector(SELEKTOREN.kennung);
+      var passwort = document.querySelector(SELEKTOREN.passwort);
+      var knopf = document.querySelector(SELEKTOREN.knopf);
+      if (!formular || !kennung || !passwort || !knopf) return { meldung: MELDUNG.KEIN_FORMULAR };
+      if (!(formular instanceof HTMLFormElement) || !(kennung instanceof HTMLInputElement) || !(passwort instanceof HTMLInputElement)) {
+        return { meldung: MELDUNG.KEIN_FORMULAR };
+      }
+      // Felder und Knopf müssen wirklich zu diesem Formular gehören.
+      if (kennung.form !== formular || passwort.form !== formular || knopf.form !== formular) return { meldung: MELDUNG.FORMULAR_FREMD };
+      // Das Formular muss zum Anmeldedienst führen. Auch der Knopf darf kein anderes Ziel vorgeben.
+      if (!zieltAufAnmeldedienst(formularAngabe(formular, 'action'))) return { meldung: MELDUNG.FORMULAR_FREMD };
+      if (knopf.hasAttribute('formaction') && !zieltAufAnmeldedienst(knopf.getAttribute('formaction'))) return { meldung: MELDUNG.FORMULAR_FREMD };
+      // Abgeschickt wird nur mit POST – bei GET stünde das Passwort in der Adresse. Auch hier darf der
+      // Knopf nichts anderes vorgeben. (Der Browser vergleicht die Angabe ohne Rücksicht auf Groß- und
+      // Kleinschreibung, aber ohne Leerzeichen zu entfernen – " post " gilt bei ihm als GET.)
+      if (formularAngabe(formular, 'method') !== 'post') return { meldung: MELDUNG.FORMULAR_FREMD };
+      if (knopf.hasAttribute('formmethod') && String(knopf.getAttribute('formmethod')).toLowerCase() !== 'post') return { meldung: MELDUNG.FORMULAR_FREMD };
+      var fehler = Array.prototype.slice.call(document.querySelectorAll(SELEKTOREN.fehler))
+        .map(function (e) { return (e.innerText || e.textContent || '').trim(); })
+        .filter(Boolean)[0];
+      if (fehler) return { meldung: MELDUNG.FEHLER_ANGEZEIGT };
+      // Wurde auf dieser Seite schon einmal abgeschickt? Dann kein zweites Mal.
+      if (formular.hasAttribute(MERKER)) return { meldung: MELDUNG.SCHON_ABGESCHICKT };
+      if (knopf.disabled) return { meldung: MELDUNG.KNOPF_GESPERRT };
+      return { formular: formular, kennung: kennung, passwort: passwort, knopf: knopf };
+    };
+
+    var base64ZuBytes = function (b64) {
+      var bin = atob(b64);
+      var out = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    };
+
+    // base64url (die Zeichen - und _ statt + und /, ohne =) – genau wie in shared/bycs-karte.js
+    var base64UrlZuBytes = function (text) {
+      if (typeof text !== 'string' || !/^[A-Za-z0-9_-]*$/.test(text)) throw new Error('kein base64url');
+      return base64ZuBytes(text.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((text.length + 3) % 4));
+    };
+
+    // 3. Den vom Kurzbefehl eingesetzten Text (Base64) wieder in den gescannten Text zurückwandeln.
+    //    Liefert { text } oder { meldung }.
+    var gescannterText = function () {
+      var roh = String(KARTE_BASE64).replace(/\s+/g, '');
+      if (roh === '') return { meldung: MELDUNG.KEIN_CODE };
+      // Kein Base64? Dann fehlt im Kurzbefehl die Variable oder der Schritt „Base64-Codieren“.
+      if (!/^[A-Za-z0-9+\/]+={0,2}$/.test(roh)) return { meldung: MELDUNG.EINRICHTUNG };
+      var bytes;
+      try { bytes = base64ZuBytes(roh); } catch (e) { return { meldung: MELDUNG.EINRICHTUNG }; }
+      return { text: new TextDecoder('utf-8').decode(bytes) };
+    };
+
+    // 4. Karte entschlüsseln – Format "BYCS1" wie in shared/bycs-karte.js. Liefert { u, p } oder { meldung }.
+    var entschluesseln = async function (gescannt) {
+      var text = String(gescannt).trim();
+      // Beim Vorspann ist Groß- und Kleinschreibung egal (falls ein Gerät "BYCS1:" wie den Anfang
+      // einer Internetadresse behandelt und klein schreibt).
+      if (text.slice(0, PREFIX.length).toUpperCase() !== PREFIX) return { meldung: MELDUNG.KEINE_KARTE };
+
+      var roh;
+      try { roh = base64UrlZuBytes(String(SCHLUESSEL).trim()); } catch (e) { roh = null; }
+      if (!roh || roh.length !== KEY_BYTES) return { meldung: MELDUNG.SCHLUESSEL_UNGUELTIG };
+
+      var bytes;
+      try { bytes = base64UrlZuBytes(text.slice(PREFIX.length)); } catch (e) { bytes = null; }
+      if (!bytes || bytes.length < ID_BYTES + NONCE_BYTES + TAG_BYTES + 1) return { meldung: MELDUNG.BESCHAEDIGT };
+
+      var subtle = window.crypto && window.crypto.subtle;
+      if (!subtle) return { meldung: MELDUNG.KEIN_WEBCRYPTO };
+
+      // Die ersten zwei Bytes sagen, mit welchem Schul-Schlüssel die Karte erstellt wurde.
+      var id = new Uint8Array(await subtle.digest('SHA-256', roh)).slice(0, ID_BYTES);
+      if (bytes[0] !== id[0] || bytes[1] !== id[1]) return { meldung: MELDUNG.ANDERER_SCHLUESSEL };
+
+      var nonce = bytes.slice(ID_BYTES, ID_BYTES + NONCE_BYTES);
+      var chiffrat = bytes.slice(ID_BYTES + NONCE_BYTES);
+      var klar;
+      try {
+        var aes = await subtle.importKey('raw', roh, { name: 'AES-GCM' }, false, ['decrypt']);
+        klar = await subtle.decrypt({ name: 'AES-GCM', iv: nonce, additionalData: AAD }, aes, chiffrat);
+      } catch (e) {
+        return { meldung: MELDUNG.BESCHAEDIGT };
+      }
+
+      var daten;
+      try { daten = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(klar)); } catch (e) { daten = null; }
+      if (!daten || typeof daten.u !== 'string' || typeof daten.p !== 'string' || !daten.u || !daten.p) {
+        return { meldung: MELDUNG.INHALT_UNGUELTIG };
+      }
+      return { u: daten.u, p: daten.p };
+    };
+
+    // Wert so eintragen, wie es auch eine Eingabe über die Tastatur täte.
+    var setze = function (feld, wert) {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(feld, wert);
+      feld.dispatchEvent(new Event('input', { bubbles: true }));
+      feld.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    var ablauf = async function () {
+      var seite = pruefeSeite();
+      if (seite.meldung) return seite.meldung;
+
+      var scan = gescannterText();
+      if (scan.meldung) return scan.meldung;
+      var karte = await entschluesseln(scan.text);
+      if (karte.meldung) return karte.meldung;
+
+      // 5. Unmittelbar vor dem Eintragen noch einmal prüfen, dann eintragen und genau einmal drücken.
+      seite = pruefeSeite();
+      if (seite.meldung) return seite.meldung;
+      seite.formular.setAttribute(MERKER, 'abgeschickt');
+      setze(seite.kennung, karte.u);
+      setze(seite.passwort, karte.p);
+      seite.knopf.click();
+      return OK;
+    };
+
+    ablauf().then(melde, meldeUnerwartet);
+  } catch (fehler) {
+    meldeUnerwartet(fehler);
+  }
+})();

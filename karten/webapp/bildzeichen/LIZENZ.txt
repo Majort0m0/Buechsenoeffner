@@ -1,0 +1,14 @@
+Bildzeichen: Twemoji
+====================
+
+Die 50 Grafiken in diesem Ordner stammen aus dem Projekt Twemoji
+(ursprünglich von Twitter, Inc.; fortgeführt unter https://github.com/jdecked/twemoji),
+bezogen über das npm-Paket @twemoji/svg, Version 15.0.0. Die Dateien wurden nicht verändert.
+
+Grafiken: Copyright Twitter, Inc. und weitere Mitwirkende,
+lizenziert unter Creative Commons Namensnennung 4.0 International (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+Verpackung im npm-Paket @twemoji/svg: MIT-Lizenz, Copyright (c) 2023 Samuel Kopp.
+
+Wer die Karten oder Programme weitergibt, gibt diesen Hinweis mit.

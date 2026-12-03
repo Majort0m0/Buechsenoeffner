@@ -1,0 +1,109 @@
+# Bau-Einstellungen: So werden aus dem Quelltext die fertigen Programme für Mac und Windows.
+# Aufruf im Ordner desktop/:  npm run bauen   (Ergebnis im Ordner release/)
+#
+# Die Programme sind NICHT mit einem gekauften Zertifikat signiert. Deshalb zeigen macOS und Windows
+# beim ersten Start eine Warnung – siehe README.md, Abschnitt "Warnungen beim ersten Start".
+
+appId: de.schulprojekt.bycs-karten-login
+productName: ByCS Karten-Login
+copyright: Schulprojekt – kein offizielles Angebot von ByCS
+
+directories:
+  output: release
+  buildResources: build
+
+asar: true
+npmRebuild: false
+publish: null
+icon: build/icon.png
+afterAllArtifactBuild: scripts/nach-dem-bauen.cjs
+
+# Zusätzliche Absicherung des fertigen Programms: Es lässt sich nicht als allgemeiner
+# Skript-Starter missbrauchen und nicht von außen "fernsteuern" (kein Node-Debugger-Anschluss).
+# Chromium-Schalter wie --remote-debugging-port lehnt das Programm selbst ab (src/main/startschutz.js).
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  # Das Programm-Archiv app.asar wird beim Laden mit seiner Prüfsumme verglichen (Mac: in Info.plist,
+  # Windows: in der .exe). Wurde im Archiv etwas verändert, startet das Programm nicht. Ohne gekauftes
+  # Zertifikat ist das eine Hürde, kein vollständiger Schutz (siehe README.md, Abschnitt 5).
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+  # Mac: Nach dem Umstellen dieser Schalter wird das Programm lokal ("ad hoc") neu signiert –
+  # ohne Zertifikat. Ohne diese Signatur startet es auf Macs mit Apple-Chip gar nicht.
+  resetAdHocDarwinSignature: true
+
+# Ins Programm kommt nur, was es zum Laufen braucht. Der Prüfbetrieb (testmodus.js) bleibt draußen.
+# Das gemeinsame Kartenformat, die Ausfüll-Regeln, die Bildzeichen (mit Lizenzhinweis) und das Format
+# der PC-Liste (Ordner shared/ des Projekts) kommen unverändert MIT ins Programm-Archiv (dort: shared/…),
+# damit auch sie durch die Prüfsumme geschützt sind.
+# Ein Test vergleicht die eingepackten Dateien Byte für Byte mit den Originalen.
+files:
+  - package.json
+  - src/**/*
+  - "!src/main/testmodus.js"
+  - "!node_modules/**/*"
+  - node_modules/jsqr/package.json
+  - node_modules/jsqr/LICENSE
+  - node_modules/jsqr/dist/jsQR.js
+  - from: ../shared
+    to: shared
+    filter:
+      - bycs-karte.js
+      - login-fill.js
+      - bildzeichen.js
+      - bycs-liste.js
+      - bildzeichen/*.svg
+      - bildzeichen/LIZENZ.txt
+
+mac:
+  category: public.app-category.education
+  # null = Das Bau-Werkzeug signiert nicht mit einem Zertifikat und sieht dafür auch nicht im
+  # Schlüsselbund nach. Die lokale ("ad hoc") Signatur entsteht oben bei electronFuses.
+  identity: null
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  # Die älteste unterstützte macOS-Version wird bewusst NICHT hier festgelegt: Sie kommt von Electron
+  # selbst (bei Electron 45: macOS 13). Ein Test prüft, dass das fertige Programm nichts Älteres verspricht.
+  artifactName: "ByCS-Karten-Login-${version}-Mac-${arch}.${ext}"
+  extendInfo:
+    CFBundleDevelopmentRegion: de
+    NSCameraUsageDescription: "Mit der Kamera liest das Programm den QR-Code auf der Anmeldekarte. Das Bild bleibt auf diesem Computer und wird nicht gespeichert."
+    NSMicrophoneUsageDescription: "Dieses Programm benutzt das Mikrofon nicht."
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+
+dmg:
+  title: "ByCS Karten-Login ${version}"
+  sign: false
+  writeUpdateInfo: false
+
+win:
+  artifactName: "ByCS-Karten-Login-${version}-Windows.${ext}"
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: zip
+      arch: [x64]
+
+nsis:
+  # Installation mit einem Klick, nur für den angemeldeten Benutzer – Administrator-Rechte sind nicht nötig.
+  oneClick: true
+  perMachine: false
+  language: "1031"
+  installerLanguages: [de_DE]
+  shortcutName: ByCS Karten-Login
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  packElevateHelper: false
+  differentialPackage: false
+  artifactName: "ByCS-Karten-Login-${version}-Windows-Installation.${ext}"
+
+# Neuere Werkzeuge für den Windows-Installer: laufen auch auf Macs mit Apple-Chip ohne Rosetta.
+toolsets:
+  nsis: "1.2.1"

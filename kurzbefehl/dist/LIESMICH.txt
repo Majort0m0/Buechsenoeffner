@@ -1,0 +1,9 @@
+In diesen Ordner legt das Programm build-kurzbefehl.mjs den fertigen Kurzbefehl:
+
+  ByCS-Anmeldung.shortcut              der signierte Kurzbefehl – diese Datei kommt auf die iPads
+  ByCS-Anmeldung-Skript.txt            das Skript zum Einfügen, falls der Kurzbefehl von Hand gebaut wird
+  unsigniert/ByCS-Anmeldung.shortcut   die Fassung vor dem Signieren (iPads nehmen sie so nicht an)
+
+ACHTUNG: Alle drei Dateien enthalten den Schul-Schlüssel. Bitte nicht ins Internet stellen,
+nicht per E-Mail verschicken und nicht in ein Repository (GitHub) legen.
+Wie es weitergeht, steht in der Datei ANLEITUNG.md im Ordner darüber.

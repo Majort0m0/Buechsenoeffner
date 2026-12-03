@@ -1,0 +1,252 @@
+@charset "UTF-8";
+/* Anmeldekarte und Druckbogen.
+   Alle Maße in Millimetern, damit der Ausdruck exakt stimmt:
+   Karte 85 × 55 mm (Visitenkarte), Blatt A4 hoch, 2 Spalten × 5 Zeilen = 10 Karten je Blatt.
+
+   Aufteilung des Blatts: Die Karten brauchen 170 × 275 mm. Links und rechts bleiben je 20 mm frei
+   (der Bogen wird mittig gesetzt), oben 10 mm und unten 12 mm (Seitenrand über @page).
+   Der Bogen selbst hat absichtlich KEINEN eigenen Abstand nach oben: Manche Browser (Safari vor 18.2,
+   iPad) beachten die Rand-Angabe in @page nicht und setzen eigene Ränder. Auch dann passen noch
+   fünf Reihen auf ein Blatt, solange diese Ränder oben und unten zusammen höchstens 22 mm betragen. */
+
+/* ---------- eine Karte ---------- */
+
+.karte {
+  box-sizing: border-box;
+  flex: none;
+  width: 85mm;
+  height: 55mm;
+  padding: 3mm 4mm 2.2mm 2.5mm;
+  display: grid;
+  grid-template-columns: 40mm minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  column-gap: 2.5mm;
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  color: #000;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 8pt;
+  line-height: 1.2;
+  text-align: left;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.karte p { margin: 0; }
+
+/* QR-Code: 40 mm breit einschließlich der weißen Ruhezone (4 Module rundum) */
+.karte-qr { grid-column: 1; grid-row: 1; align-self: center; width: 40mm; height: 40mm; }
+.karte-qr svg { display: block; width: 40mm; height: 40mm; }
+
+.karte-text {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  min-width: 0;
+  max-height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1mm;
+}
+.karte-titel { font-size: 6pt; letter-spacing: 0.08em; text-transform: uppercase; color: #444; }
+/* Sehr lange Wörter dürfen notfalls mitten im Wort umbrechen (die erste Angabe ist für ältere Browser). */
+.karte-name, .karte-klasse, .karte-wert { overflow-wrap: break-word; overflow-wrap: anywhere; }
+.karte-name { font-weight: 700; font-size: 12pt; line-height: 1.12; }
+.karte-name.mittel { font-size: 10pt; }
+.karte-name.lang { font-size: 8.5pt; }
+.karte-klasse { font-size: 9pt; }
+.karte-kennung { display: flex; flex-direction: column; margin-top: 0.8mm !important; }
+.karte-marke { font-size: 5.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: #444; }
+.karte-wert {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 7.5pt;
+}
+/* Kennungen mit 22 bis 25 Zeichen: etwas kleiner, damit sie noch in eine Zeile passen */
+.karte-wert.eng { font-size: 6.5pt; }
+
+.karte-fuss {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2mm;
+  padding-left: 1.5mm;
+  font-size: 6pt;
+  color: #222;
+  white-space: nowrap;
+}
+.karte-schluessel { font-size: 4.5pt; color: #555; }
+
+/* ---------- Karten mit Bildzeichen (Anmeldung an Computern ohne Kamera) ----------
+   Das Bild ist mindestens 18 mm groß, damit Kinder es auch im Schwarz-Weiß-Druck sicher erkennen; daneben steht sein Name.
+   Sehr lange Namen und Klassen werden notfalls nach drei bzw. zwei Zeilen gekürzt – das Bild hat immer Vorrang. */
+
+.karte img.bildzeichen { display: block; }
+.karte-bildname { font-size: 7pt; line-height: 1.25; flex: none; }
+.karte-bild-marke { color: #333; }
+.karte-bildname strong { font-size: 10pt; white-space: nowrap; }
+.mit-bild .karte-titel, .mit-bild .karte-kennung { flex: none; }
+.mit-bild .karte-name, .mit-bild .karte-klasse {
+  flex: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.mit-bild .karte-klasse { -webkit-line-clamp: 2; }
+.mit-bild .karte-name.sehr-lang { font-size: 7.5pt; }
+
+/* nur Bildzeichen: links groß das Bild (34 mm), rechts Name, Klasse, Name des Bildes und Kennung */
+.karte.nur-bild { grid-template-columns: 34mm minmax(0, 1fr); column-gap: 3mm; }
+.karte-bildfeld { grid-column: 1; grid-row: 1; align-self: center; width: 34mm; height: 34mm; }
+.karte-bildfeld img { width: 34mm; height: 34mm; }
+.nur-bild .karte-bildname strong { font-size: 12pt; }
+
+/* beides: links oben der QR-Code (wie immer 40 mm), darunter die Kennung; rechts Name, Klasse, Bild (18 bis 22 mm) und Bildname */
+.karte.beides { grid-template-rows: 40mm minmax(0, 1fr) auto; }
+.beides .karte-qr { grid-row: 1; align-self: start; }
+.beides .karte-text {
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  height: 100%;
+  max-height: none;
+  justify-content: center;
+  gap: 0.8mm;
+}
+.beides .karte-kennung {
+  grid-column: 1;
+  grid-row: 2;
+  display: block;
+  margin: 0.3mm 0 0 !important;
+  padding-left: 1.5mm;
+  min-height: 0;
+  overflow: hidden;
+  line-height: 1.1;
+}
+/* Die Schriftgröße steht am Absatz selbst – sonst bestimmte die größere Grundschrift der Karte die Zeilenhöhe. */
+.beides .karte-kennung { font-size: 6.5pt; }
+.beides .karte-kennung .karte-marke { font-size: 5pt; margin-right: 1.2mm; }
+.beides .karte-kennung .karte-wert, .beides .karte-kennung .karte-wert.eng { font-size: inherit; }
+/* lange Kennungen (über 30 bzw. 60 Zeichen) kleiner – so passen bis zu drei Zeilen unter den QR-Code */
+.beides .karte-kennung.mittel { font-size: 5.5pt; }
+.beides .karte-kennung.klein { font-size: 4.8pt; }
+.beides .karte-bild { flex: 0 1 22mm; min-height: 18mm; }
+.beides .karte-bild img { height: 100%; width: auto; max-width: 100%; aspect-ratio: 1 / 1; }
+.beides .karte-fuss { grid-row: 3; }
+
+/* Schnittlinien: feine Linie genau auf dem Kartenrand */
+.mit-schnittlinien .karte::after {
+  content: "";
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  border: 0.1mm solid #8a8a8a;
+  pointer-events: none;
+}
+
+/* ---------- Druckbogen ---------- */
+
+.bogen {
+  box-sizing: content-box;
+  width: 170mm;
+  margin: 0 auto;
+  position: relative;
+}
+
+/* Eine Reihe = zwei Karten nebeneinander. Reihen sind einfache Blöcke – die werden beim Seitenumbruch
+   von allen Browsern zuverlässig als Ganzes behandelt (anders als Rasterzeilen). */
+.reihe {
+  display: flex;
+  width: 170mm;
+  height: 55mm;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+/* Kontrollmaß im linken Blattrand: von Strich-Ende zu Strich-Ende genau 100 mm */
+.kontrollmass {
+  position: absolute;
+  left: -9mm;
+  top: 5mm;
+  box-sizing: border-box;
+  width: 3mm;
+  height: 100mm;
+  border: 0 solid #000;
+  border-width: 0.25mm 0 0.25mm 0.25mm;
+}
+.kontrollmass span {
+  position: absolute;
+  left: 0.8mm;
+  top: 0;
+  height: 100%;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-align: center;
+  white-space: nowrap;
+  font: 5.5pt/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  color: #555;
+}
+
+/* ---------- Bildschirm: Vorschau als verkleinerte Blätter ---------- */
+
+@media screen {
+  .druckrahmen { display: none; padding: 14px 12px 6px; overflow-x: auto; }
+  body[data-tab="drucken"] .druckrahmen { display: block; }
+  .druckbereich { zoom: var(--vorschau-zoom, 1); width: 210mm; margin: 0 auto; }
+  .blatt {
+    box-sizing: border-box;
+    width: 210mm;
+    height: 297mm;
+    padding-top: 10mm; /* entspricht dem Seitenrand beim Drucken */
+    margin: 0 0 6mm;
+    background: #fff;
+    box-shadow: 0 1px 8px rgba(15, 30, 50, 0.3);
+    overflow: hidden;
+  }
+}
+
+/* ---------- Druck: nur der Bogen, exakt in Millimetern ---------- */
+
+@page {
+  size: A4 portrait;
+  margin: 10mm 0;
+}
+
+@media print {
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  body > *:not(.druckrahmen) { display: none !important; }
+  .druckrahmen { display: block !important; margin: 0; padding: 0; overflow: visible; }
+  .druckbereich { zoom: 1; width: auto; margin: 0; }
+  .blatt {
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+    overflow: visible;
+    break-after: page;
+    page-break-after: always;
+  }
+  .blatt:last-child { break-after: auto; page-break-after: auto; }
+  .karte, .kontrollmass { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* Sicherheitsnetz für den Druck über das Menü des Browsers (⌘P bzw. Strg+P) statt über den Knopf der Seite:
+     Ein Bogen, der gerade neu aufgebaut wird, kommt nicht aufs Papier – und ein leeres Blatt erklärt sich selbst. */
+  .druckbereich[data-bereit="nein"] .blatt { display: none; }
+  .druckbereich[data-bereit="nein"]::before,
+  .druckbereich[data-karten="0"]::before {
+    display: block;
+    margin: 15mm 20mm;
+    font: 12pt/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #000;
+    content: "Der Druckbogen wurde gerade neu aufgebaut. Bitte brechen Sie den Druck ab und starten Sie ihn noch einmal.";
+  }
+  .druckbereich[data-karten="0"]::before {
+    content: "Hier gibt es noch nichts zu drucken. Bitte laden Sie im Kartengenerator den Schul-Schlüssel und tragen Sie eine einzelne Karte ein oder laden Sie eine Klassenliste.";
+  }
+}

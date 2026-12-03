@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>ByCS Login Service (Nachbau für Tests)</title>
+</head>
+<body>
+  <!-- Nachbau der ByCS-Anmeldeseite mit denselben IDs und Feldnamen wie das Original.
+       Wird in Tests unter https://auth.bycs.de/... ausgeliefert, ohne den echten Server zu berühren. -->
+  <h1 id="headline-header">Login für registrierte Nutzerinnen &amp; Nutzer</h1>
+  <!--FEHLER-->
+  <form id="kc-form-login" action="__ACTION__" method="post" novalidate="novalidate">
+    <label id="label-username" for="input-username">ByCS-Kennung</label>
+    <input id="input-username" name="username" value="" type="text" autocomplete="off" placeholder="ByCS-Kennung">
+    <label id="label-password" for="input-password">Passwort</label>
+    <input id="input-password" name="password" type="password" autocomplete="off" placeholder="Passwort">
+    <button id="toggle-button-password" name="toggle-button-password" type="button">Passwort anzeigen</button>
+    <label><input id="rememberMe" name="rememberMe" type="checkbox"> Angemeldet bleiben</label>
+    <input type="hidden" id="id-hidden-input" name="credentialId">
+    <button id="button-do-log-in" name="login" type="submit" value="Login">Login</button>
+  </form>
+</body>
+</html>

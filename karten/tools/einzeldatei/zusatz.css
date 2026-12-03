@@ -1,0 +1,11 @@
+/* Nur in der Einzeldatei: Lizenztexte im Fuß der Seite (aufklappbar). */
+.fuss .lizenzen { margin: 8px 0 0; padding: 0 12px; }
+.fuss .lizenzen summary { font-weight: 400; padding: 6px 0; }
+.fuss .lizenzen pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+  max-height: 24rem;
+  overflow: auto;
+  margin: 0 0 8px;
+}

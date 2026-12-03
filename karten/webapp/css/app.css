@@ -1,0 +1,433 @@
+/* Oberfläche des Kartengenerators (Bildschirm). Karte und Druckbogen stehen in karte.css. */
+
+:root {
+  color-scheme: only light; /* kein automatischer Dunkelmodus – er würde die QR-Codes umkehren */
+  --blau: #0b5cab;
+  --blau-dunkel: #084682;
+  --blau-hell: #e8f1fb;
+  --grund: #f1f4f8;
+  --flaeche: #ffffff;
+  --text: #17202b;
+  --grau: #566170;
+  --rand: #d3dae3;
+  --gruen: #176b3c;
+  --gruen-hell: #e6f4ec;
+  --gelb-hell: #fff5d1;
+  --gelb-rand: #d9a900;
+  --rot: #a5241c;
+  --rot-hell: #fdecea;
+  --radius: 12px;
+  --schrift: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --festbreit: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--grund);
+  color: var(--text);
+  font-family: var(--schrift);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+h1, h2, h3 { line-height: 1.2; margin: 0 0 0.5em; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.45rem; margin-top: 0.2em; }
+h3 { font-size: 1.1rem; margin-top: 0.2em; }
+p { margin: 0 0 0.8em; }
+ul { margin: 0 0 0.8em; padding-left: 1.3em; }
+hr { border: 0; border-top: 1px solid var(--rand); margin: 1.2em 0; }
+[hidden] { display: none !important; }
+
+.klein { font-size: 0.88rem; color: var(--grau); }
+.versteckt {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+}
+
+/* ---------- Kopf ---------- */
+
+.kopf {
+  background: var(--blau);
+  color: #fff;
+  padding: 18px max(20px, env(safe-area-inset-right)) 16px max(20px, env(safe-area-inset-left));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+.kopf h1 { margin: 0; font-size: 1.45rem; }
+.kopf p { margin: 0; }
+.kopf-titel p { opacity: 0.92; font-size: 0.95rem; }
+.kopf-status { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.privat { font-size: 0.82rem; opacity: 0.92; }
+
+.chip {
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  padding: 6px 16px;
+  min-height: 40px;
+  cursor: pointer;
+  background: #fff;
+  color: var(--blau-dunkel);
+}
+.chip.fehlt { background: var(--gelb-hell); color: #5a4300; border-color: var(--gelb-rand); }
+.chip.da { background: var(--gruen-hell); color: var(--gruen); }
+
+/* ---------- Reiter ---------- */
+
+.reiter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  background: var(--flaeche);
+  border-bottom: 1px solid var(--rand);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.reiter button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--grau);
+  background: none;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  padding: 10px 14px 8px;
+  min-height: 46px;
+  cursor: pointer;
+  border-radius: 8px 8px 0 0;
+}
+.reiter button:hover { background: var(--blau-hell); color: var(--blau-dunkel); }
+.reiter button[aria-selected="true"] { color: var(--blau-dunkel); border-bottom-color: var(--blau); }
+
+/* ---------- Inhalt ---------- */
+
+main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 22px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+}
+.einleitung { max-width: 70ch; }
+
+.spalten { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); margin-bottom: 18px; }
+@media (min-width: 800px) {
+  .spalten { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
+
+.kasten {
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: 0 1px 2px rgba(15, 30, 50, 0.05);
+}
+.kasten > :last-child { margin-bottom: 0; }
+.erklaerung { background: var(--blau-hell); border-color: #c5d9f0; }
+
+/* ---------- Knöpfe und Felder ---------- */
+
+.knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-weight: 600;
+  min-height: 46px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  border: 2px solid var(--blau);
+  background: var(--flaeche);
+  color: var(--blau-dunkel);
+  cursor: pointer;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.knopf:hover { background: var(--blau-hell); }
+.knopf.haupt { background: var(--blau); color: #fff; }
+.knopf.haupt:hover { background: var(--blau-dunkel); border-color: var(--blau-dunkel); }
+.knopf.leise { border-color: transparent; background: none; text-decoration: underline; padding-left: 8px; padding-right: 8px; }
+.knopf.leise:hover { background: var(--blau-hell); }
+.knopf.gross { font-size: 1.15rem; min-height: 54px; padding: 12px 30px; }
+.knopf.klein-knopf { min-height: 40px; padding: 6px 12px; font-size: 0.92rem; }
+.knopf:disabled, .knopf[disabled] { opacity: 0.45; cursor: not-allowed; }
+.knopfzeile { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; align-items: center; }
+
+.textlink {
+  font: inherit;
+  color: var(--blau-dunkel);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+:focus-visible { outline: 3px solid #f0a000; outline-offset: 2px; }
+input.versteckt:focus-visible + label.knopf { outline: 3px solid #f0a000; outline-offset: 2px; }
+
+label { display: block; font-weight: 600; margin: 12px 0 4px; }
+label.knopf { display: inline-flex; margin: 0; }
+label.haken { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; margin: 10px 0; cursor: pointer; }
+label.haken input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--blau); }
+
+input[type="text"], textarea, select {
+  font: inherit;
+  font-size: 17px; /* nicht kleiner – sonst zoomt das iPad beim Antippen */
+  width: 100%;
+  padding: 10px 12px;
+  border: 2px solid var(--rand);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text);
+}
+input[type="text"]:focus, textarea:focus, select:focus { border-color: var(--blau); outline: none; }
+textarea { font-family: var(--festbreit); font-size: 15px; resize: vertical; }
+select { min-height: 44px; }
+
+/* verdeckte Eingabe: Punkte statt Buchstaben */
+.geheim { -webkit-text-security: disc; font-family: var(--festbreit); }
+.feld-mit-knopf { display: flex; gap: 8px; align-items: stretch; }
+.feld-mit-knopf input { flex: 1; min-width: 0; }
+
+/* ---------- Meldungen ---------- */
+
+.meldung {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border-left: 5px solid var(--blau);
+  background: var(--blau-hell);
+  margin: 12px 0;
+}
+.meldung.ok { border-left-color: var(--gruen); background: var(--gruen-hell); }
+.meldung.warnung { border-left-color: var(--gelb-rand); background: var(--gelb-hell); }
+.meldung.fehler { border-left-color: var(--rot); background: var(--rot-hell); }
+.meldung ul { margin: 6px 0 0; }
+
+/* ---------- Schul-Schlüssel ---------- */
+
+.kennung-zeile { font-size: 1.25rem; margin-bottom: 4px; }
+.kennung {
+  font-family: var(--festbreit);
+  font-size: 1.5rem;
+  letter-spacing: 0.12em;
+  background: var(--gruen-hell);
+  color: var(--gruen);
+  padding: 2px 10px;
+  border-radius: 8px;
+}
+.schluessel-zeile { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0 4px; }
+.schluesseltext {
+  font-family: var(--festbreit);
+  font-size: 0.95rem;
+  background: var(--grund);
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  flex: 1 1 280px;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.hinweis-text { margin-left: 32px; }
+
+/* ---------- Einzelne Karte ---------- */
+
+.kartenvorschau {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 62mm;
+  padding: 10px;
+  background: var(--grund);
+  border-radius: 10px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+/* --karten-zoom setzt ui-einzel.js: kleiner als 1 nur, wenn der Bildschirm schmaler ist als die Karte */
+.kartenvorschau .karte { zoom: var(--karten-zoom, 1); box-shadow: 0 2px 10px rgba(15, 30, 50, 0.25); border-radius: 1.5mm; }
+.kartenvorschau .platzhalter { color: var(--grau); text-align: center; padding: 20px; max-width: 30ch; }
+
+/* Bildzeichen wählen: Anzeige des gewählten Bildes und Raster der 50 Bilder (5 Reihen à 10, feste Reihenfolge) */
+.feld-titel { font-weight: 600; margin: 16px 0 4px; }
+.bildwahl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.bildwahl-anzeige { display: inline-flex; gap: 8px; align-items: center; min-height: 40px; color: var(--grau); }
+.bildwahl-anzeige strong { color: var(--text); }
+img.klein-bild { display: inline-block; width: 28px; height: 28px; vertical-align: middle; }
+.bildraster { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; max-width: 520px; }
+.bildwahl-feld {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  padding: 4px;
+  border: 2px solid var(--rand);
+  border-radius: 8px;
+  background: var(--flaeche);
+  cursor: pointer;
+}
+.bildwahl-feld img { width: 100%; height: 100%; }
+.bildwahl-feld:hover { border-color: var(--blau); background: var(--blau-hell); }
+.bildwahl-feld[aria-pressed="true"] { border-color: var(--blau); background: var(--blau-hell); box-shadow: 0 0 0 2px var(--blau); }
+@media (max-width: 560px) { .bildraster { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* ---------- Klassenliste ---------- */
+
+.ablage {
+  border: 3px dashed #9fb3c8;
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  padding: 26px 18px;
+  text-align: center;
+  margin: 14px 0;
+  transition: background 0.15s, border-color 0.15s;
+}
+.ablage.ziel { border-color: var(--blau); background: var(--blau-hell); }
+.ablage p { margin: 0 0 8px; }
+
+.klappe {
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  padding: 4px 16px;
+  margin: 12px 0;
+}
+.klappe summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+.klappe[open] { padding-bottom: 14px; }
+
+.info-zeile { color: var(--grau); margin: 14px 0 6px; }
+
+.tabellen-rahmen {
+  overflow: auto;
+  max-height: 70vh;
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+  background: var(--flaeche);
+  margin: 12px 0;
+}
+.tabelle { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+.tabelle th, .tabelle td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rand); vertical-align: top; }
+.tabelle thead th { position: sticky; top: 0; background: #e9eef4; z-index: 1; white-space: nowrap; }
+.tabelle tbody tr:last-child td { border-bottom: 0; }
+.tabelle td.zahl { text-align: right; color: var(--grau); font-variant-numeric: tabular-nums; }
+.tabelle td.fest { font-family: var(--festbreit); font-size: 0.9rem; overflow-wrap: anywhere; }
+.tabelle tr.mit-fehler { background: var(--rot-hell); }
+.tabelle tr.mit-hinweis { background: #fffbea; }
+.tabelle .gut { color: var(--gruen); font-weight: 600; }
+.tabelle .schlecht { color: var(--rot); font-weight: 600; }
+.tabelle .achtung { color: #6b5200; }
+.tabelle .leer { color: var(--rot); font-style: italic; }
+.tabelle select { min-width: 13em; }
+.tabelle td.bild-zelle { white-space: nowrap; }
+
+.bild-kasten h3 { font-size: 1rem; margin-top: 18px; }
+#liste-pc-bezeichnung { max-width: 22em; }
+.bild-kasten .meldung p:last-child { margin-bottom: 0; }
+
+/* ---------- Drucken ---------- */
+
+.liste-punkte li { margin-bottom: 6px; }
+.vorschau-titel { margin: 22px 0 0; }
+.umfang { font-weight: 600; }
+
+/* ---------- Karte prüfen ---------- */
+
+.buehne {
+  position: relative;
+  background: #000;
+  border-radius: 10px;
+  overflow: hidden;
+  max-width: 560px;
+  margin: 12px 0;
+  aspect-ratio: 4 / 3;
+}
+.buehne video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sucher {
+  position: absolute;
+  top: 12%; left: 20%; right: 20%; bottom: 12%;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  border-radius: 14px;
+  box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.ergebnis { border: 2px solid var(--rand); border-radius: 10px; padding: 14px 16px; margin: 12px 0; background: var(--flaeche); }
+.ergebnis.gut { border-color: var(--gruen); background: var(--gruen-hell); }
+.ergebnis.schlecht { border-color: var(--rot); background: var(--rot-hell); }
+.urteil { font-weight: 700; font-size: 1.1rem; margin-bottom: 8px; }
+.daten { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; margin: 0 0 6px; align-items: center; }
+.daten dt { font-weight: 600; color: var(--grau); }
+.daten dd { margin: 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; overflow-wrap: anywhere; min-width: 0; }
+.daten dd, .passwort-feld { font-family: var(--festbreit); }
+.passwort-feld { letter-spacing: 0.05em; overflow-wrap: anywhere; min-width: 0; }
+.halten { touch-action: none; -webkit-touch-callout: none; font-family: var(--schrift); }
+.halten.aktiv { background: var(--blau); color: #fff; }
+
+/* ---------- Fuß ---------- */
+
+.fuss {
+  max-width: 1120px;
+  margin: 10px auto 0;
+  padding: 16px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  color: var(--grau);
+  font-size: 0.88rem;
+}
+.fuss p { margin: 0 0 4px; }
+
+/* ---------- Startmeldung (nur sichtbar, wenn die App nicht startet) ---------- */
+
+.startmeldung {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 1000;
+  background: var(--grund);
+  padding: 8vh 24px 24px;
+  overflow: auto;
+  visibility: hidden;
+  /* Sicherheitsnetz, falls nicht einmal die Startwache (js/startwache.js) läuft: Die Meldung zeigt sich nach
+     20 Sekunden von selbst – ganz ohne Programm. Im Normalfall meldet sich die Startwache viel früher. */
+  animation: startmeldung-zeigen 0s linear 20s forwards;
+}
+/* sofort zeigen: wenn die Startwache einen Grund gefunden hat (data-start) oder die App selbst etwas meldet */
+.startmeldung.sofort, html[data-start] .startmeldung { visibility: visible; animation: none; }
+.startmeldung > * { max-width: 46rem; margin-left: auto; margin-right: auto; }
+.startmeldung h1 { color: var(--rot); }
+@keyframes startmeldung-zeigen { to { visibility: visible; } }
+
+/* Welche Absätze der Meldung erscheinen:
+   Grund bekannt -> nur der passende Fall, als klare Aussage; Grund unbekannt -> beide Möglichkeiten. */
+.startmeldung .fall-sicher { display: none; }
+html[data-start] .startmeldung .fall-sicher { display: block; }
+html[data-start] .startmeldung .fall-unklar,
+html[data-start="datei"] .startmeldung .fall-netz,
+html[data-start="netz"] .startmeldung .fall-datei { display: none; }
+
+/* Schmale Fenster (iPad hochkant, Telefon): Der Status rutscht unter den Titel und steht dann linksbündig. */
+@media (max-width: 900px) {
+  .kopf-status { align-items: flex-start; }
+}
+
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .kasten { padding: 16px; }
+  /* Die Reiter brauchen hier zwei Zeilen – sie sollen dann nicht dauerhaft den halben Bildschirm belegen. */
+  .reiter { position: static; }
+}

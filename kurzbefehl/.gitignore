@@ -1,0 +1,8 @@
+# Fertige Kurzbefehle und das Skript zum Einfügen enthalten den Schul-Schlüssel –
+# sie gehören nie in ein Repository.
+dist/*
+!dist/LIESMICH.txt
+# Schlüssel-Dateien aus dem Kartengenerator ebenfalls nicht
+schul-schluessel*.txt
+*.shortcut
+.DS_Store

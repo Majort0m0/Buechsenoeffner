@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ByCS Karten-Login</title>
+  <link rel="stylesheet" href="start.css">
+</head>
+<body data-ansicht="laden">
+  <main>
+    <header class="kopf">
+      <h1>ByCS Karten-Login</h1>
+      <p>Anmelden mit der QR-Karte – ganz ohne Tippen</p>
+    </header>
+
+    <!-- 0: Programm startet -->
+    <section id="ansicht-laden" class="ansicht">
+      <p class="meldung" id="meldung-laden">Das Programm wird gestartet …</p>
+    </section>
+
+    <!-- 1: Schul-Schlüssel einrichten oder ändern (für die Lehrkraft) -->
+    <section id="ansicht-schluessel" class="ansicht" hidden>
+      <h2 id="schluessel-titel">Schul-Schlüssel einrichten</h2>
+      <p id="schluessel-erklaerung">Damit dieses Programm die Anmeldekarten lesen kann, braucht es einmalig den Schul-Schlüssel Ihrer Schule. Sie bekommen ihn im Kartengenerator: Dort können Sie den Schul-Schlüssel als Datei speichern oder kopieren.</p>
+
+      <div class="kasten">
+        <h3>Möglichkeit 1: Schlüssel-Datei laden</h3>
+        <p>Die Datei heißt zum Beispiel „schul-schluessel-1A2B.txt“. Sie können die Datei auch einfach in dieses Fenster ziehen.</p>
+        <button type="button" id="knopf-schluessel-datei" class="knopf">Schlüssel-Datei auswählen …</button>
+        <input type="file" id="eingabe-schluessel-datei" accept=".txt,text/plain" hidden>
+      </div>
+
+      <div class="kasten">
+        <h3>Möglichkeit 2: Schlüssel einfügen</h3>
+        <label for="eingabe-schluessel">Schul-Schlüssel (43 Zeichen)</label>
+        <div class="zeile">
+          <input type="password" id="eingabe-schluessel" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2000">
+          <button type="button" id="knopf-schluessel-zeigen" class="knopf klein" aria-pressed="false">Anzeigen</button>
+        </div>
+        <button type="button" id="knopf-schluessel-ok" class="knopf">Schlüssel übernehmen</button>
+      </div>
+
+      <p id="meldung-schluessel" class="meldung" role="status" aria-live="polite"></p>
+
+      <div class="zeile mitte">
+        <button type="button" id="knopf-schluessel-abbrechen" class="knopf klein" hidden>Zurück, nichts ändern</button>
+        <button type="button" id="knopf-schluessel-entfernen" class="knopf klein warnung" hidden>Schlüssel von diesem Computer entfernen</button>
+      </div>
+    </section>
+
+    <!-- 2: Bereit -->
+    <section id="ansicht-bereit" class="ansicht" hidden>
+      <div id="teil-scannen" class="stapel">
+        <button type="button" id="knopf-scannen" class="knopf riesig">Karte scannen</button>
+        <p class="unterzeile">Danach die Karte mit dem QR-Code vor die Kamera halten.</p>
+      </div>
+      <div id="teil-bildzeichen" class="stapel" hidden>
+        <button type="button" id="knopf-bildzeichen" class="knopf riesig zweit">Mit Bildzeichen anmelden</button>
+        <p class="unterzeile">Klasse, Name und dein geheimes Bild antippen – für Computer ohne Kamera.</p>
+      </div>
+      <p id="hinweis-keine-kamera" class="hinweis-klein" hidden>An diesem Computer wurde keine Kamera gefunden. Bitte mit Bildzeichen anmelden.</p>
+      <p id="meldung-bereit" class="meldung" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- 5: Anmeldung mit Bildzeichen (Klasse, Name, Bild) -->
+    <section id="ansicht-bildzeichen" class="ansicht bz" hidden>
+      <div class="bz-kopf">
+        <button type="button" id="knopf-bz-zurueck" class="knopf zurueck">Zurück</button>
+        <h2 id="bz-titel"></h2>
+        <span aria-hidden="true"></span>
+      </div>
+      <p id="meldung-bildzeichen" class="meldung gross" role="status" aria-live="polite"></p>
+      <div id="bz-klassen" class="bz-knopfliste klassen" hidden></div>
+      <div id="bz-namen" class="bz-knopfliste" hidden></div>
+      <div id="bz-raster" class="bz-raster" hidden></div>
+      <p class="bz-lizenz">Bilder: Twemoji – Copyright Twitter, Inc. und weitere Mitwirkende, Lizenz CC BY 4.0</p>
+    </section>
+
+    <!-- 6: Lehrkraft-Bereich (PC-Liste, Entsperren, PIN) -->
+    <section id="ansicht-lehrkraft" class="ansicht lk" hidden>
+      <h2>Lehrkraft-Bereich</h2>
+      <p id="lk-erklaerung"></p>
+
+      <div id="lk-teil-pin" class="kasten" hidden>
+        <label for="eingabe-lk-pin">Lehrkraft-PIN</label>
+        <div class="zeile">
+          <input type="password" id="eingabe-lk-pin" inputmode="numeric" autocomplete="off" maxlength="20">
+          <button type="button" id="knopf-lk-pin" class="knopf">Weiter</button>
+        </div>
+        <div><button type="button" id="knopf-lk-vergessen" class="knopf klein">PIN vergessen?</button></div>
+      </div>
+
+      <div id="lk-teil-neue-pin" class="kasten" hidden>
+        <h3 id="lk-neue-pin-titel">Lehrkraft-PIN festlegen</h3>
+        <p>Mindestens 6 Ziffern, nicht so leicht wie 123456 oder 111111. Mit der PIN öffnen Sie später diesen Bereich.</p>
+        <label for="eingabe-lk-neu">Neue PIN</label>
+        <input type="password" id="eingabe-lk-neu" inputmode="numeric" autocomplete="new-password" maxlength="20">
+        <label for="eingabe-lk-neu2">Neue PIN noch einmal</label>
+        <input type="password" id="eingabe-lk-neu2" inputmode="numeric" autocomplete="new-password" maxlength="20">
+      </div>
+
+      <div id="lk-teil-schluessel" class="kasten" hidden>
+        <h3>Mit dem Schul-Schlüssel ausweisen</h3>
+        <p id="lk-schluessel-erklaerung">Laden Sie die Schlüssel-Datei dieses Computers oder fügen Sie den Schlüssel ein. Danach gilt die neue PIN.</p>
+        <div><button type="button" id="knopf-lk-schluessel-datei" class="knopf">Schlüssel-Datei auswählen …</button></div>
+        <input type="file" id="eingabe-lk-schluessel-datei" accept=".txt,text/plain" hidden>
+        <label for="eingabe-lk-schluessel">… oder den Schul-Schlüssel einfügen (43 Zeichen)</label>
+        <div class="zeile">
+          <input type="password" id="eingabe-lk-schluessel" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2000">
+          <button type="button" id="knopf-lk-schluessel-ok" class="knopf">Neue PIN festlegen</button>
+        </div>
+      </div>
+
+      <div id="lk-teil-laden" class="kasten" hidden>
+        <h3 id="lk-laden-titel">PC-Liste laden</h3>
+        <p>Die PC-Liste erstellt der Kartengenerator als Datei mit der Endung „.bycsliste“. Sie können die Datei auch in dieses Fenster ziehen.</p>
+        <div><button type="button" id="knopf-lk-liste-datei" class="knopf">PC-Liste auswählen …</button></div>
+        <input type="file" id="eingabe-lk-liste-datei" accept=".bycsliste,.txt,text/plain" hidden>
+        <label for="eingabe-lk-liste">… oder den Text der PC-Liste einfügen (beginnt mit „BYCSLISTE1:“)</label>
+        <textarea id="eingabe-lk-liste" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <div class="zeile">
+          <button type="button" id="knopf-lk-liste-ok" class="knopf">Liste übernehmen</button>
+          <button type="button" id="knopf-lk-laden-abbrechen" class="knopf klein">Zurück</button>
+        </div>
+      </div>
+
+      <div id="lk-teil-bereich" class="stapel breit" hidden>
+        <div class="kasten">
+          <h3>PC-Listen auf diesem Computer</h3>
+          <p id="lk-listen-stand"></p>
+          <ul id="lk-listen" class="lk-liste"></ul>
+          <div class="zeile umbruch">
+            <button type="button" id="knopf-lk-ersetzen" class="knopf">PC-Liste laden …</button>
+            <button type="button" id="knopf-lk-hinzufuegen" class="knopf">Weitere PC-Liste hinzufügen …</button>
+          </div>
+        </div>
+        <div class="kasten">
+          <h3>Gesperrte Kinder</h3>
+          <p id="lk-gesperrt-stand"></p>
+          <ul id="lk-gesperrt" class="lk-liste"></ul>
+          <div><button type="button" id="knopf-lk-alle-entsperren" class="knopf klein" hidden>Alle entsperren</button></div>
+        </div>
+        <div class="kasten">
+          <h3>Lehrkraft-PIN ändern</h3>
+          <label for="eingabe-lk-alt">Bisherige PIN</label>
+          <input type="password" id="eingabe-lk-alt" inputmode="numeric" autocomplete="off" maxlength="20">
+          <label for="eingabe-lk-aendern">Neue PIN (mindestens 6 Ziffern)</label>
+          <input type="password" id="eingabe-lk-aendern" inputmode="numeric" autocomplete="new-password" maxlength="20">
+          <label for="eingabe-lk-aendern2">Neue PIN noch einmal</label>
+          <input type="password" id="eingabe-lk-aendern2" inputmode="numeric" autocomplete="new-password" maxlength="20">
+          <div><button type="button" id="knopf-lk-pin-aendern" class="knopf">PIN ändern</button></div>
+        </div>
+      </div>
+
+      <p id="meldung-lehrkraft" class="meldung" role="status" aria-live="polite"></p>
+      <div class="zeile mitte">
+        <button type="button" id="knopf-lk-fertig" class="knopf klein">Fertig – Lehrkraft-Bereich schließen</button>
+      </div>
+    </section>
+
+    <!-- 3: Kamera läuft -->
+    <section id="ansicht-scannen" class="ansicht" hidden>
+      <div class="kamera">
+        <video id="kamerabild" autoplay playsinline muted></video>
+        <div class="sucher" aria-hidden="true"></div>
+      </div>
+      <p id="meldung-scannen" class="meldung" role="status" aria-live="polite"></p>
+      <div class="zeile mitte">
+        <label id="kamera-zeile" hidden>Kamera:
+          <select id="kamera-wahl"></select>
+        </label>
+        <button type="button" id="knopf-scan-abbrechen" class="knopf klein">Abbrechen</button>
+      </div>
+    </section>
+
+    <!-- 4: ByCS-Fenster ist offen -->
+    <section id="ansicht-angemeldet" class="ansicht" hidden>
+      <p id="meldung-anmeldung" class="meldung gross" role="status" aria-live="polite"></p>
+      <button type="button" id="knopf-abmelden" class="knopf riesig">Abmelden / Nächste Karte</button>
+      <p class="unterzeile" id="abmelden-unterzeile">Schließt das ByCS-Fenster und löscht alle Daten dieser Anmeldung von diesem Computer.</p>
+    </section>
+
+    <footer id="fuss" class="fuss" hidden>
+      <div class="fuss-zeile">
+        <span>Schul-Schlüssel: <strong id="schluessel-kennung">–</strong> <span id="schluessel-ablage"></span></span>
+        <button type="button" id="knopf-schluessel-aendern" class="knopf klein">Schlüssel ändern</button>
+      </div>
+      <div class="fuss-zeile">
+        <label for="ziel-wahl">Nach dem Anmelden öffnen:</label>
+        <select id="ziel-wahl"></select>
+      </div>
+      <div class="fuss-zeile">
+        <span id="bildzeichen-stand">Anmeldung mit Bildzeichen: keine PC-Liste geladen</span>
+        <button type="button" id="knopf-lehrkraft" class="knopf klein">Lehrkraft-Bereich</button>
+      </div>
+      <p id="schluessel-hinweis" class="hinweis-klein" hidden></p>
+      <p class="hinweis-klein" id="version"></p>
+    </footer>
+  </main>
+
+  <script src="vendor/jsQR.js"></script>
+  <script type="module" src="start.js"></script>
+</body>
+</html>

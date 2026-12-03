@@ -1,0 +1,16 @@
+{
+  "name": "bycs-login",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Automatische Anmeldung an der BayernCloud Schule (ByCS) – Stufe 1: Test per Knopfdruck",
+  "type": "module",
+  "scripts": {
+    "login": "node login-test.mjs",
+    "login:portal": "node login-test.mjs --portal",
+    "login:pruefen": "node login-test.mjs --headless",
+    "test": "node --test \"test/**/*.test.mjs\""
+  },
+  "dependencies": {
+    "playwright": "1.64.1"
+  }
+}

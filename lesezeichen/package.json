@@ -1,0 +1,15 @@
+{
+  "name": "bycs-lesezeichen",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Machbarkeitsstudie mit Prototyp: ByCS-Anmeldung per QR-Karte über ein Lesezeichen im Browser (ohne Programm-Installation)",
+  "type": "module",
+  "scripts": {
+    "erzeugen": "node erzeuge-lesezeichen.mjs",
+    "test": "node --test \"test/**/*.test.mjs\""
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "qr": "0.7.2"
+  }
+}

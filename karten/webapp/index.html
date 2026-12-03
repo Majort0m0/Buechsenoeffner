@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <!-- Strenge Regeln für den Browser: Diese Seite darf nur ihre eigenen Dateien laden und keinerlei Verbindung
+       nach außen aufbauen (connect-src 'none'). Keine fremden Skripte, Schriften, Bilder oder Rahmen.
+       (blob: bei Bildern = ein Foto, das die Lehrkraft selbst auswählt; es bleibt im Gerät.)
+       Ein Test prüft, dass diese Zeile zu den Regeln des mitgelieferten Servers passt. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'none'; manifest-src 'self'; worker-src 'none'; connect-src 'none'; font-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="format-detection" content="telephone=no">
+  <!-- Immer helle Darstellung: Ein „Dunkelmodus“, der Farben umkehrt, würde auch die QR-Codes umkehren. -->
+  <meta name="color-scheme" content="only light">
+  <meta name="theme-color" content="#0b5cab">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Anmeldekarten">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Anmeldekarten für ByCS</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/karte.css">
+  <!-- Alle Bausteine der App gleich zu Beginn anfordern, damit sie auch im langsamen Schulnetz zügig startet.
+       (Ein Test prüft, dass diese Liste vollständig ist.) -->
+  <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/hilfen.js">
+  <link rel="modulepreload" href="js/pruefung.js">
+  <link rel="modulepreload" href="js/zustand.js">
+  <link rel="modulepreload" href="js/bycs-karte.js">
+  <link rel="modulepreload" href="js/bildzeichen.js">
+  <link rel="modulepreload" href="js/bycs-liste.js">
+  <link rel="modulepreload" href="js/schluessel.js">
+  <link rel="modulepreload" href="js/qr.js">
+  <link rel="modulepreload" href="js/karte.js">
+  <link rel="modulepreload" href="js/csv.js">
+  <link rel="modulepreload" href="js/scanner.js">
+  <link rel="modulepreload" href="js/ui-schluessel.js">
+  <link rel="modulepreload" href="js/ui-einzel.js">
+  <link rel="modulepreload" href="js/ui-liste.js">
+  <link rel="modulepreload" href="js/ui-druck.js">
+  <link rel="modulepreload" href="js/ui-pruefen.js">
+  <link rel="modulepreload" href="vendor/qrcode-generator.js">
+  <!-- Die Startwache ist bewusst kein Modul: Sie läuft auch dann, wenn der Browser die App selbst nicht starten kann,
+       und zeigt in diesem Fall sofort die Meldung „startet nicht“ weiter unten. -->
+  <script src="js/startwache.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-tab="schluessel">
+
+  <!-- Diese Meldung ist nur zu sehen, wenn die App nicht startet. Sobald die App läuft, wird sie entfernt.
+       Welche Absätze erscheinen, bestimmt css/app.css: "fall-sicher" wenn die Startwache den Grund kennt
+       (Seite als Datei geöffnet oder nicht vollständig geladen), sonst "fall-unklar" mit beiden Möglichkeiten. -->
+  <div id="startmeldung" class="startmeldung">
+    <h1>Der Kartengenerator startet nicht</h1>
+    <div class="fall-datei">
+      <p class="fall-sicher">Diese Seite wurde direkt als Datei geöffnet – die Adresse oben beginnt mit <strong>file://</strong>.
+        Das erlauben die Browser aus Sicherheitsgründen nicht.</p>
+      <p class="fall-unklar">Vermutlich wurde diese Seite direkt als Datei geöffnet (die Adresse oben beginnt dann mit <strong>file://</strong>).
+        Die meisten Browser erlauben das aus Sicherheitsgründen nicht.</p>
+      <p><strong>So geht es:</strong></p>
+      <ul>
+        <li>Am Mac: Doppelklick auf <strong>„Kartengenerator starten.command“</strong></li>
+        <li>Unter Windows: Doppelklick auf <strong>„Kartengenerator starten.bat“</strong></li>
+        <li>Oder: den Ordner <strong>webapp</strong> auf einen Webserver legen und über <strong>https://</strong> öffnen</li>
+      </ul>
+    </div>
+    <div class="fall-netz">
+      <div class="fall-sicher">
+        <p>Die Seite konnte nicht vollständig geladen werden.</p>
+        <ul>
+          <li>Bitte laden Sie die Seite neu.</li>
+          <li>Verwenden Sie einen aktuellen Browser (Safari, Chrome, Edge oder Firefox).</li>
+          <li>Hilft beides nicht, wurde der Ordner <strong>webapp</strong> vermutlich nicht vollständig auf den Webserver kopiert –
+            bitte wenden Sie sich an die Person, die den Webserver betreut.</li>
+        </ul>
+      </div>
+      <p class="fall-unklar klein">Falls die Adresse bereits mit http:// oder https:// beginnt: bitte die Seite neu laden und einen aktuellen Browser verwenden (Safari, Chrome, Edge oder Firefox).
+        Hilft das nicht, wurde der Ordner <strong>webapp</strong> vermutlich nicht vollständig auf den Webserver kopiert.</p>
+    </div>
+  </div>
+  <noscript>
+    <div class="startmeldung sofort">
+      <h1>JavaScript ist ausgeschaltet</h1>
+      <p>Der Kartengenerator braucht JavaScript. Bitte schalten Sie es in den Einstellungen des Browsers für diese Seite ein.</p>
+    </div>
+  </noscript>
+
+  <header class="kopf">
+    <div class="kopf-titel">
+      <h1>Anmeldekarten für ByCS</h1>
+      <p>QR-Karten für die Anmeldung an der Lernplattform erstellen, drucken und prüfen</p>
+    </div>
+    <div class="kopf-status">
+      <button type="button" id="schluessel-chip" class="chip fehlt" title="Zum Schul-Schlüssel">Kein Schul-Schlüssel geladen</button>
+      <p class="privat">Alles bleibt auf diesem Gerät – es werden keine Daten übertragen.</p>
+    </div>
+  </header>
+
+  <nav class="reiter" role="tablist" aria-label="Bereiche">
+    <button type="button" role="tab" id="reiter-schluessel" aria-controls="tab-schluessel" aria-selected="true">Schul-Schlüssel</button>
+    <button type="button" role="tab" id="reiter-einzeln" aria-controls="tab-einzeln" aria-selected="false" tabindex="-1">Einzelne Karte</button>
+    <button type="button" role="tab" id="reiter-liste" aria-controls="tab-liste" aria-selected="false" tabindex="-1">Klassenliste</button>
+    <button type="button" role="tab" id="reiter-drucken" aria-controls="tab-drucken" aria-selected="false" tabindex="-1">Drucken</button>
+    <button type="button" role="tab" id="reiter-pruefen" aria-controls="tab-pruefen" aria-selected="false" tabindex="-1">Karte prüfen</button>
+  </nav>
+
+  <main id="inhalt">
+
+    <!-- ===================================== Schul-Schlüssel ===================================== -->
+    <section id="tab-schluessel" class="tab" role="tabpanel" aria-labelledby="reiter-schluessel">
+      <h2>Schul-Schlüssel</h2>
+      <p class="einleitung">Mit dem Schul-Schlüssel werden Kennung und Passwort auf jeder Karte verschlüsselt – nur Geräte, auf denen
+        derselbe Schlüssel eingerichtet ist, können die Karten lesen. Bewahren Sie ihn auf wie einen Generalschlüssel der Schule:
+        Wer den Schlüssel <em>und</em> eine Karte hat, kann die Zugangsdaten lesen.</p>
+
+      <div id="schluessel-leer" class="spalten">
+        <div class="kasten">
+          <h3>Neu anfangen</h3>
+          <p>Ihre Schule hat noch keinen Schlüssel? Dann erzeugen Sie hier einen. Das machen Sie nur ein einziges Mal –
+            danach verwenden alle Lehrkräfte und alle Geräte denselben Schlüssel.</p>
+          <button type="button" id="schluessel-neu" class="knopf haupt" aria-expanded="false" aria-controls="schluessel-neu-frage">Neuen Schul-Schlüssel erzeugen</button>
+          <div id="schluessel-neu-frage" class="meldung warnung" role="group" aria-labelledby="schluessel-neu-frage-titel" hidden>
+            <p id="schluessel-neu-frage-titel"><strong>Wirklich einen neuen Schul-Schlüssel erzeugen?</strong></p>
+            <p>Karten, die mit einem neuen Schlüssel erstellt werden, funktionieren <strong>nicht</strong> auf iPads und Computern,
+              die mit einem anderen Schlüssel eingerichtet sind. Gibt es an Ihrer Schule schon einen Schlüssel, laden Sie bitte
+              diesen über „Vorhandenen Schlüssel laden“.</p>
+            <div class="knopfzeile">
+              <button type="button" id="schluessel-neu-ja" class="knopf">Ja, neuen Schlüssel erzeugen</button>
+              <button type="button" id="schluessel-neu-nein" class="knopf leise">Abbrechen</button>
+            </div>
+          </div>
+        </div>
+        <div class="kasten">
+          <h3>Vorhandenen Schlüssel laden</h3>
+          <p>Es gibt schon einen Schlüssel? Wählen Sie die Schlüssel-Datei aus oder fügen Sie den Schlüssel ein.</p>
+          <p>
+            <input type="file" id="schluessel-datei" class="versteckt" accept=".txt,text/plain">
+            <label class="knopf" for="schluessel-datei">Schlüssel-Datei auswählen …</label>
+          </p>
+          <label for="schluessel-eingabe">Oder Schlüssel einfügen (43 Zeichen)</label>
+          <div class="feld-mit-knopf">
+            <input type="text" id="schluessel-eingabe" translate="no" class="geheim" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text">
+            <button type="button" id="schluessel-uebernehmen" class="knopf">Übernehmen</button>
+          </div>
+          <p id="schluessel-fehler" class="meldung fehler" role="alert" hidden></p>
+        </div>
+      </div>
+
+      <div id="schluessel-da" hidden>
+        <div class="kasten">
+          <p class="kennung-zeile">Schlüssel-Kennung: <strong id="schluessel-kennung" class="kennung"></strong></p>
+          <p class="klein">Die Kennung ist nicht geheim. Sie steht klein auf jeder Karte und dient zum Vergleichen:
+            Karte, Kurzbefehl und Anmeldeprogramm müssen dieselbe Kennung zeigen.</p>
+
+          <p id="schluessel-ungesichert" class="meldung warnung" hidden>
+            <strong>Dieser Schlüssel ist neu und noch nirgends gesichert.</strong>
+            Laden Sie ihn jetzt als Datei herunter und bewahren Sie die Datei sicher auf (zum Beispiel im Schultresor oder im
+            Passwort-Speicher der Schule). Geht der Schlüssel verloren, lassen sich bereits gedruckte Karten nicht mehr verwenden.
+          </p>
+
+          <div class="schluessel-zeile">
+            <output id="schluessel-anzeige" class="schluesseltext" translate="no" aria-label="Schul-Schlüssel">•••••••••••••••••••••••••••••••••••••••••••</output>
+            <button type="button" id="schluessel-zeigen" class="knopf klein-knopf" aria-pressed="false">Anzeigen</button>
+          </div>
+
+          <div class="knopfzeile">
+            <button type="button" id="schluessel-herunterladen" class="knopf haupt">Als Datei herunterladen</button>
+            <button type="button" id="schluessel-kopieren" class="knopf">In die Zwischenablage kopieren</button>
+            <button type="button" id="schluessel-teilen" class="knopf" hidden>Teilen …</button>
+          </div>
+          <p id="schluessel-status" class="meldung" role="status" aria-live="polite" hidden></p>
+          <div id="schluessel-bestaetigen" hidden>
+            <p class="klein">Ob die Datei wirklich gespeichert wurde, kann diese Seite nicht feststellen. Bitte bestätigen Sie es,
+              sobald der Schlüssel sicher abgelegt ist – am besten, indem Sie die gespeicherte Datei zur Kontrolle einmal auswählen.</p>
+            <div class="knopfzeile">
+              <input type="file" id="schluessel-kontrolle" class="versteckt" accept=".txt,text/plain">
+              <label class="knopf" for="schluessel-kontrolle">Gespeicherte Datei zur Kontrolle auswählen …</label>
+              <button type="button" id="schluessel-gesichert" class="knopf leise">Der Schlüssel ist sicher abgelegt</button>
+            </div>
+          </div>
+          <p class="klein">Die Datei brauchen Sie später, um den Kurzbefehl auf den iPads und das Anmeldeprogramm auf den Computern einzurichten.</p>
+
+          <hr>
+
+          <div id="schluessel-merken-bereich">
+            <label class="haken">
+              <input type="checkbox" id="schluessel-merken">
+              <span>Schlüssel in diesem Browser speichern</span>
+            </label>
+            <p class="klein hinweis-text"><strong>Nur auf Ihrem eigenen Gerät ankreuzen.</strong> Mit Haken kann jeder, der diesen Browser benutzt,
+              Karten erstellen und lesen. Ohne Haken ist der Schlüssel weg, sobald Sie die Seite schließen oder neu laden –
+              dann laden Sie ihn beim nächsten Mal einfach wieder aus der Datei.</p>
+          </div>
+          <p id="schluessel-merken-web" class="klein" hidden>Diese Seite läuft auf einem Webserver. Dort speichert sie den Schlüssel
+            absichtlich nicht im Browser, denn andere Seiten unter derselben Adresse könnten ihn sonst lesen. Laden Sie ihn deshalb
+            bei jedem Besuch aus der Schlüssel-Datei.</p>
+
+          <p><button type="button" id="schluessel-entfernen" class="knopf leise">Schlüssel von dieser Seite entfernen</button></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================== Einzelne Karte ===================================== -->
+    <section id="tab-einzeln" class="tab" role="tabpanel" aria-labelledby="reiter-einzeln" hidden>
+      <h2>Einzelne Karte</h2>
+      <p class="einleitung">Für ein neues Kind, als Ersatz für eine verlorene Karte oder nach einem neuen Passwort. Für eine ganze Klasse ist die
+        <button type="button" class="textlink" data-gehe-zu="liste">Klassenliste</button> bequemer.</p>
+      <p id="einzel-passwortwechsel" class="klein einleitung"><strong>Eine Karte gilt nur, solange das Passwort gilt.</strong>
+        Hat das Kind ein neues Passwort, funktioniert die alte Karte nicht mehr: neue Karte drucken, alte vernichten – und die alte
+        nicht immer wieder ausprobieren, sonst kann das Konto gesperrt werden. Am besten erst drucken, wenn das Kind sein endgültiges
+        Passwort hat (nicht das Startpasswort).</p>
+
+      <div class="spalten">
+        <div class="kasten formular">
+          <label for="einzel-name">Name <span class="klein">(steht auf der Karte)</span></label>
+          <input type="text" id="einzel-name" translate="no" autocomplete="off" spellcheck="false" maxlength="80">
+
+          <label for="einzel-klasse">Klasse <span class="klein">(freiwillig)</span></label>
+          <input type="text" id="einzel-klasse" translate="no" autocomplete="off" spellcheck="false" maxlength="30">
+
+          <label for="einzel-kennung">ByCS-Kennung</label>
+          <input type="text" id="einzel-kennung" translate="no" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="120">
+
+          <label for="einzel-passwort">Passwort</label>
+          <div class="feld-mit-knopf">
+            <input type="text" id="einzel-passwort" translate="no" class="geheim" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="200">
+            <button type="button" id="einzel-passwort-zeigen" class="knopf klein-knopf" aria-pressed="false">Anzeigen</button>
+          </div>
+          <p class="klein">Das Passwort steht nur verschlüsselt im QR-Code. Es wird nicht gespeichert und nie im Klartext gedruckt.</p>
+
+          <p id="einzel-bild-titel" class="feld-titel">Bildzeichen <span class="klein">(freiwillig – für Computer ohne Kamera)</span></p>
+          <div class="bildwahl" translate="no">
+            <span id="einzel-bild-anzeige" class="bildwahl-anzeige">keines gewählt</span>
+            <button type="button" id="einzel-bild-zufall" class="knopf klein-knopf">Zufällig</button>
+            <button type="button" id="einzel-bild-keines" class="knopf klein-knopf leise" hidden>Keines</button>
+          </div>
+          <details id="einzel-bild-wahl" class="klappe" translate="no">
+            <summary>Aus den 50 Bildern wählen</summary>
+            <div id="einzel-bild-raster" class="bildraster" role="group" aria-labelledby="einzel-bild-titel"></div>
+          </details>
+          <p class="klein">Für einen Nachdruck wählen Sie das Bild, das auf der alten Karte bzw. in der Klassenliste steht.</p>
+
+          <div class="knopfzeile">
+            <button type="button" id="einzel-drucken" class="knopf haupt" disabled>Weiter zum Drucken</button>
+            <button type="button" id="einzel-leeren" class="knopf leise">Felder leeren</button>
+          </div>
+        </div>
+
+        <div class="kasten">
+          <h3>Vorschau</h3>
+          <div id="einzel-vorschau" class="kartenvorschau" data-bereit="nein" translate="no"></div>
+          <p id="einzel-hinweis" class="meldung" role="status" aria-live="polite" hidden></p>
+          <p class="klein">Originalgröße der Karte: 85 × 55 mm (Visitenkarten-Format).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================== Klassenliste ===================================== -->
+    <section id="tab-liste" class="tab" role="tabpanel" aria-labelledby="reiter-liste" hidden>
+      <h2>Klassenliste</h2>
+      <p class="einleitung">Laden Sie eine Tabelle im CSV-Format mit einer Zeile pro Kind. Nötig sind die Spalten
+        <strong>Kennung</strong> und <strong>Passwort</strong>; Name und Klasse erscheinen auf der Karte.
+        Die Liste wird nur in dieser Seite verarbeitet und nicht gespeichert.</p>
+      <p id="liste-passwortwechsel" class="klein einleitung"><strong>Eine Karte gilt nur, solange das Passwort gilt.</strong>
+        Drucken Sie die Karten am besten erst, wenn die Kinder ihr endgültiges Passwort haben (nicht das Startpasswort).
+        Ändert sich später ein Passwort, drucken Sie für dieses Kind eine neue Karte und vernichten die alte.</p>
+      <p><button type="button" id="liste-beispiel" class="knopf leise">Beispiel-Datei herunterladen</button>
+        <span class="klein">– mit erfundenen Namen, zum Ausprobieren oder als Vorlage</span></p>
+
+      <div id="liste-ablage" class="ablage" tabindex="0" aria-describedby="liste-ablage-text">
+        <p id="liste-ablage-text"><strong>CSV-Datei hierher ziehen</strong><br>oder</p>
+        <p>
+          <input type="file" id="liste-datei" class="versteckt" accept=".csv,.txt,.tsv,text/csv,text/plain,text/tab-separated-values">
+          <label class="knopf haupt" for="liste-datei">Datei auswählen …</label>
+        </p>
+      </div>
+
+      <details id="liste-einfuegen-kasten" class="klappe">
+        <summary>Stattdessen aus der Tabellenkalkulation kopieren und hier einfügen</summary>
+        <p class="klein">Markieren Sie in Excel, Numbers oder LibreOffice die Zeilen samt Überschriften, kopieren Sie sie,
+          klicken Sie in das Feld und fügen Sie ein (Strg+V bzw. ⌘V). Die Liste wird sofort übernommen; das Feld bleibt danach leer,
+          damit keine Passwörter auf dem Bildschirm stehen bleiben.</p>
+        <textarea id="liste-text" translate="no" rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Hier die kopierte Tabelle einfügen" placeholder="Hier klicken und einfügen"></textarea>
+        <p><button type="button" id="liste-text-uebernehmen" class="knopf">Text aus dem Feld übernehmen</button></p>
+      </details>
+
+      <p id="liste-fehler" class="meldung fehler" role="alert" hidden></p>
+
+      <div id="liste-ergebnis" hidden>
+        <p id="liste-info" class="info-zeile" translate="no"></p>
+        <div id="liste-hinweise" class="meldung warnung" role="status" hidden></div>
+
+        <details id="liste-zuordnung" class="klappe">
+          <summary>Spalten zuordnen</summary>
+          <div id="liste-gruende" class="meldung warnung" hidden></div>
+          <label class="haken">
+            <input type="checkbox" id="liste-kopfzeile">
+            <span>Die erste Zeile enthält Überschriften</span>
+          </label>
+          <div class="tabellen-rahmen">
+            <table id="liste-spalten" class="tabelle" translate="no">
+              <thead><tr><th scope="col">Spalte</th><th scope="col">Überschrift</th><th scope="col">Beispiel</th><th scope="col">Bedeutung</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="klein">Ein Beispiel erscheint erst, wenn Sie der Spalte eine Bedeutung gegeben haben. Passwörter werden hier nie gezeigt.</p>
+          <p id="liste-zuordnung-fehler" class="meldung fehler" role="alert" hidden></p>
+        </details>
+
+        <p id="liste-zusammenfassung" class="meldung" role="status" aria-live="polite" hidden></p>
+
+        <div class="knopfzeile">
+          <button type="button" id="liste-weiter" class="knopf haupt">Weiter zum Drucken</button>
+          <button type="button" id="liste-entfernen" class="knopf leise">Liste entfernen</button>
+        </div>
+
+        <details id="liste-bild" class="klappe bild-kasten">
+          <summary>Bildzeichen – für Computer ohne Kamera</summary>
+          <p class="klein">An Computern ohne Kamera melden sich die Kinder mit ihrem Namen und einem geheimen Bild an – einem von 50 Bildzeichen.
+            Steht in Ihrer Liste keines (Spalte „Bildzeichen“), teilt diese Seite jedem Kind eines zu, in jeder Klasse verschiedene.
+            Ob auf die Karten der QR-Code, das Bildzeichen oder beides kommt, stellen Sie beim Drucken ein.</p>
+          <div id="liste-bild-stand" class="meldung" role="status" translate="no" hidden></div>
+
+          <h3>1. Klassenliste mit Bildzeichen speichern</h3>
+          <p class="klein">Damit Nachdrucke und neue PC-Listen dasselbe Bild zeigen, speichern Sie die Liste mit den Bildzeichen. Die Datei hat dieselben
+            Zeilen, Spalten und Trennzeichen wie Ihre Liste – nur die Spalte „Bildzeichen“ ist gefüllt bzw. kommt dazu.</p>
+          <p class="meldung warnung klein"><strong>Die Datei enthält wie Ihre bisherige Liste alle Passwörter</strong> – bewahren Sie sie genauso sicher auf.
+            <strong>Sie ersetzt Ihre bisherige Liste:</strong> Laden Sie künftig diese Datei und löschen Sie die alte.</p>
+          <div class="knopfzeile">
+            <button type="button" id="liste-csv-speichern" class="knopf">Klassenliste mit Bildzeichen speichern (CSV)</button>
+          </div>
+          <p id="liste-csv-status" class="meldung" role="status" translate="no" hidden></p>
+
+          <h3>2. PC-Liste für Computer ohne Kamera</h3>
+          <p class="klein">Die PC-Liste gehört auf die Computer, auf denen das Programm <strong>„ByCS Karten-Login“</strong> läuft: Laden Sie sie dort
+            einmal ein (wie, steht in der Anleitung des Programms). Dann tippt jedes Kind am Computer zuerst auf seinen Namen und danach auf sein Bild.
+            Die Datei ist mit dem Schul-Schlüssel verschlüsselt – der Computer braucht denselben Schlüssel.</p>
+          <p class="klein"><strong>Weniger sicher als die QR-Karte:</strong> Ein Bild aus 50 ist leicht zu erraten, und der Computer hat die Zugangsdaten
+            der ganzen Liste gespeichert (verschlüsselt). Das Programm sperrt nach falschen Bildern – aber jeder Computer zählt für sich.</p>
+          <div id="liste-pc-bezeichnung-feld" hidden>
+            <label for="liste-pc-bezeichnung">Bezeichnung für die ganze Liste <span class="klein">(freiwillig, zum Beispiel „4a“)</span></label>
+            <input type="text" id="liste-pc-bezeichnung" translate="no" autocomplete="off" spellcheck="false" maxlength="30">
+            <p class="klein">Ihre Liste hat keine Spalte „Klasse“. Mit einer Bezeichnung tippen die Kinder am Computer zuerst darauf, dann auf ihren Namen.
+              Leer lassen: Die Namen stehen ohne Gruppen da.</p>
+          </div>
+          <div class="knopfzeile">
+            <button type="button" id="liste-pc-speichern" class="knopf">PC-Liste für Computer ohne Kamera speichern</button>
+          </div>
+          <p id="liste-pc-status" class="meldung" role="status" translate="no" hidden></p>
+        </details>
+
+        <div class="tabellen-rahmen">
+          <table id="liste-tabelle" class="tabelle" translate="no">
+            <thead><tr><th scope="col">Zeile</th><th scope="col">Name</th><th scope="col">Klasse</th><th scope="col" id="liste-spalte-bild" hidden>Bildzeichen</th><th scope="col">Kennung</th><th scope="col">Passwort</th><th scope="col">Prüfung</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================== Drucken ===================================== -->
+    <section id="tab-drucken" class="tab" role="tabpanel" aria-labelledby="reiter-drucken" hidden>
+      <h2>Drucken</h2>
+      <p id="druck-hinweis" class="meldung" role="status" aria-live="polite" hidden></p>
+      <p id="druck-bild-hinweis" class="meldung warnung" role="status" hidden></p>
+      <p id="druck-ungesichert" class="meldung warnung" hidden>
+        <strong>Der Schul-Schlüssel ist noch nicht gesichert.</strong> Bitte laden Sie ihn zuerst als Datei herunter und bestätigen
+        Sie dort, dass er sicher abgelegt ist – ohne ihn lassen sich die gedruckten Karten später nicht verwenden.
+        <button type="button" class="textlink" data-gehe-zu="schluessel">Zum Schul-Schlüssel</button>
+      </p>
+
+      <div class="spalten">
+        <div class="kasten">
+          <h3>Was soll gedruckt werden?</h3>
+          <label class="haken"><input type="radio" name="druck-quelle" id="druck-quelle-liste" value="liste" checked>
+            <span id="druck-quelle-liste-text" translate="no">Klassenliste</span></label>
+          <label class="haken"><input type="radio" name="druck-quelle" id="druck-quelle-einzel" value="einzel">
+            <span id="druck-quelle-einzel-text" translate="no">Einzelne Karte</span></label>
+
+          <h3>Was steht auf der Karte?</h3>
+          <label class="haken"><input type="radio" name="druck-inhalt" id="druck-inhalt-qr" value="qr" checked>
+            <span>QR-Code <span class="klein">– für iPads und Computer mit Kamera</span></span></label>
+          <label class="haken"><input type="radio" name="druck-inhalt" id="druck-inhalt-bild" value="bild">
+            <span>Bildzeichen <span class="klein">– für Computer ohne Kamera: Name antippen, dann das geheime Bild</span></span></label>
+          <label class="haken"><input type="radio" name="druck-inhalt" id="druck-inhalt-beides" value="beides">
+            <span>beides <span class="klein">– QR-Code und Bildzeichen</span></span></label>
+
+          <h3>Einstellungen</h3>
+          <label class="haken"><input type="checkbox" id="druck-schnittlinien" checked> <span>Schnittlinien drucken</span></label>
+          <label class="haken"><input type="checkbox" id="druck-kennung" checked> <span>Kennung lesbar auf die Karte drucken</span></label>
+          <label class="haken"><input type="checkbox" id="druck-kontrollmass" checked> <span>Kontrollmaß (Strich von 100 mm) an den Rand drucken</span></label>
+          <p class="klein">Das Passwort wird nie lesbar gedruckt – es steht nur verschlüsselt im QR-Code.</p>
+
+          <div class="knopfzeile">
+            <button type="button" id="druck-starten" class="knopf haupt gross" disabled>Drucken …</button>
+          </div>
+          <p id="druck-umfang" class="umfang"></p>
+        </div>
+
+        <div class="kasten">
+          <h3>Wichtig im Druckfenster</h3>
+          <ul class="liste-punkte">
+            <li>Papier: <strong>A4, Hochformat</strong></li>
+            <li>Größe: <strong>100 %</strong> bzw. <strong>„Tatsächliche Größe“</strong> – nicht „An Seite anpassen“ und nicht „Verkleinern“</li>
+            <li>Ränder: <strong>„Standard“</strong></li>
+            <li>Kopf- und Fußzeilen: <strong>aus</strong></li>
+            <li>Seitenzahl: Das Druckfenster muss <strong>genau so viele Seiten</strong> zeigen, wie links unter dem Knopf steht.
+              Sind es mehr, stimmt dort eine der Einstellungen oben nicht.</li>
+          </ul>
+          <p class="klein">Jede Karte ist genau 85 × 55 mm groß, auf einem Blatt sind 10 Karten. Messen Sie beim ersten Ausdruck
+            den Kontrollstrich am linken Rand nach: Er muss 100 mm lang sein. Tipp: stärkeres Papier (160–200 g/m²) verwenden
+            oder die Karten laminieren – dann zuerst eine einzige Karte laminieren und im Bereich „Karte prüfen“ testen
+            (glänzende Folie kann die Kamera blenden).</p>
+        </div>
+      </div>
+      <h3 class="vorschau-titel">Vorschau des Druckbogens</h3>
+    </section>
+
+    <!-- ===================================== Karte prüfen ===================================== -->
+    <section id="tab-pruefen" class="tab" role="tabpanel" aria-labelledby="reiter-pruefen" hidden>
+      <h2>Karte prüfen</h2>
+      <p class="einleitung">Halten Sie eine gedruckte Karte vor die Kamera. So sehen Sie sofort, ob der QR-Code gut lesbar ist
+        und zum geladenen Schul-Schlüssel passt. Einen ganzen Stapel prüfen Sie, indem Sie die Karten einfach nacheinander davorhalten.</p>
+
+      <div class="spalten">
+        <div class="kasten">
+          <div class="knopfzeile">
+            <button type="button" id="pruefen-start" class="knopf haupt">Kamera starten</button>
+            <button type="button" id="pruefen-stopp" class="knopf" hidden>Kamera stoppen</button>
+            <button type="button" id="pruefen-wechseln" class="knopf" hidden>Andere Kamera</button>
+          </div>
+          <div id="pruefen-buehne" class="buehne" hidden>
+            <video id="pruefen-video" playsinline muted></video>
+            <div class="sucher" aria-hidden="true"></div>
+          </div>
+          <p id="pruefen-status" class="meldung" role="status" aria-live="polite" hidden></p>
+
+          <div id="pruefen-ergebnis" class="ergebnis" hidden>
+            <p id="pruefen-urteil" class="urteil"></p>
+            <dl id="pruefen-daten" class="daten" translate="no" hidden>
+              <dt>Kennung</dt>
+              <dd id="pruefen-kennung"></dd>
+              <dt>Passwort</dt>
+              <dd>
+                <output id="pruefen-passwort" class="passwort-feld" aria-label="Passwort (verdeckt)"></output>
+                <button type="button" id="pruefen-halten" class="knopf klein-knopf halten">Zum Anzeigen gedrückt halten</button>
+              </dd>
+              <dt>Schlüssel-Kennung</dt>
+              <dd id="pruefen-schluessel"></dd>
+            </dl>
+            <div class="knopfzeile">
+              <button type="button" id="pruefen-weiter" class="knopf">Ergebnis ausblenden</button>
+            </div>
+          </div>
+
+          <hr>
+          <p class="klein">Keine Kamera an diesem Gerät? Dann können Sie ein Foto der Karte auswählen:</p>
+          <p>
+            <input type="file" id="pruefen-bild" class="versteckt" accept="image/*">
+            <label class="knopf" for="pruefen-bild">Foto der Karte auswählen …</label>
+          </p>
+          <p class="klein">Das Kamerabild wird nur in dieser Seite ausgewertet. Es wird nichts aufgenommen, gespeichert oder übertragen.</p>
+        </div>
+
+        <div class="kasten erklaerung">
+          <h3>Warum meldet diese Seite nicht selbst an?</h3>
+          <p>Weil sie es nicht darf: Eine Webseite kann aus Sicherheitsgründen nicht in eine andere Webseite hineingreifen –
+            also auch nicht Kennung und Passwort in die ByCS-Anmeldeseite eintragen. Das verhindert jeder Browser, und das ist gut so:
+            Sonst könnte jede beliebige Webseite Passwörter mitlesen.</p>
+          <p>Für die eigentliche Anmeldung braucht es deshalb einen dieser beiden Helfer:</p>
+          <ul class="liste-punkte">
+            <li><strong>iPad:</strong> den Kurzbefehl, der in Safari über „Teilen“ gestartet wird</li>
+            <li><strong>Computer (Mac und Windows):</strong> das kleine Anmeldeprogramm mit Webcam</li>
+          </ul>
+          <p>Beide brauchen denselben Schul-Schlüssel wie diese Seite. Diese Seite erstellt und prüft die Karten – mehr nicht.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Der Druckbogen. Auf dem Bildschirm ist er die Vorschau im Bereich "Drucken"; beim Drucken wird nur er ausgegeben. -->
+  <div id="druckrahmen" class="druckrahmen" translate="no">
+    <div id="druckbereich" class="druckbereich" data-bereit="nein" data-karten="0" data-seiten="0"></div>
+  </div>
+
+  <footer class="fuss">
+    <p>Diese Seite arbeitet vollständig auf Ihrem Gerät. Namen, Kennungen und Passwörter verlassen es nicht.</p>
+    <p>Ein Hilfsmittel Ihrer Schule – kein Angebot der BayernCloud Schule (ByCS).
+      <span id="app-version" class="klein"></span></p>
+    <p class="klein">Bilder der Bildzeichen: Twemoji (Twitter, Inc. und weitere Mitwirkende), Lizenz CC BY 4.0 –
+      Hinweis in der Datei LIZENZ.txt im Ordner „bildzeichen“.</p>
+  </footer>
+</body>
+</html>
