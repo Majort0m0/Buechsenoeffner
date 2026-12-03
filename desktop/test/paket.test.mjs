@@ -439,6 +439,27 @@ test('Hinweis für die DMG: erklärt die Warnung beim ersten Start und ist in de
   assert.match(dmg, /type: file\s+path: "build\/dmg\/Bitte zuerst lesen\.txt"/);
 });
 
+/**
+ * Liest aus der .DS_Store-Datei der DMG, wo der Finder die Symbole zeigt ("Iloc"-Einträge) und wie groß das Fenster
+ * ist ("bwsp": WindowBounds). Reicht für die Prüfung des Layouts; kein vollständiger Leser des Formats.
+ */
+function dmgLayout(dsStore) {
+  const symbole = {};
+  for (let i = 8; i < dsStore.length - 20; i++) {
+    if (dsStore.toString('latin1', i, i + 8) !== 'Ilocblob') continue;
+    for (let n = 1; n <= 255; n++) {
+      const start = i - 2 * n - 4;
+      if (start < 0) break;
+      if (dsStore.readUInt32BE(start) !== n) continue;
+      const name = Buffer.from(dsStore.subarray(start + 4, i)).swap16().toString('utf16le');
+      symbole[name] = { x: dsStore.readUInt32BE(i + 12), y: dsStore.readUInt32BE(i + 16) };
+      break;
+    }
+  }
+  const fenster = dsStore.toString('latin1').match(/\{\{-?\d+, -?\d+\}, \{(\d+), (\d+)\}\}/);
+  return { symbole, fenster: fenster ? { breite: Number(fenster[1]), hoehe: Number(fenster[2]) } : null };
+}
+
 const DMGS = ['arm64', 'x64'].map((arch) => path.join(DESKTOP, 'release', `ByCS-Karten-Login-${JSON.parse(lies('package.json')).version}-Mac-${arch}.dmg`))
   .filter((datei) => existsSync(datei));
 
@@ -452,6 +473,24 @@ for (const dmg of DMGS) {
       assert.deepEqual(inhalt, ['Applications', 'Bitte zuerst lesen.txt', `${NAME}.app`]);
       assert.deepEqual(readFileSync(path.join(einhaengen, 'Bitte zuerst lesen.txt')), readFileSync(DMG_HINWEIS), 'Byte für Byte der Hinweis aus build/dmg');
       assert.ok(existsSync(path.join(einhaengen, `${NAME}.app`, 'Contents', 'Resources', 'app.asar')));
+
+      // Anordnung im Fenster: Der Hinweis steht ganz oben (als Erstes zu sehen), Programm und "Programme" darunter
+      // nebeneinander. Alles muss sichtbar sein: Vom Fenster gehen Titel- und Statusleiste ab (zusammen rund 60
+      // Punkte), ein Symbol braucht mit Beschriftung etwa 40 Punkte über und 60 Punkte unter seiner Mitte.
+      const { symbole, fenster } = dmgLayout(readFileSync(path.join(einhaengen, '.DS_Store')));
+      assert.deepEqual(Object.keys(symbole).sort(), ['Applications', 'Bitte zuerst lesen.txt', `${NAME}.app`]);
+      assert.ok(fenster, 'Fenstergröße steht in der DMG');
+      const hinweis = symbole['Bitte zuerst lesen.txt'];
+      const app = symbole[`${NAME}.app`];
+      const programme = symbole.Applications;
+      assert.ok(hinweis.y < app.y && hinweis.y < programme.y, 'der Hinweis steht über Programm und Ordner');
+      assert.ok(Math.abs(hinweis.x - fenster.breite / 2) <= 20, 'der Hinweis steht in der Mitte');
+      assert.equal(app.y, programme.y, 'Programm und Ordner auf einer Höhe (am Pfeil)');
+      assert.ok(app.x < programme.x, 'Programm links, Ordner rechts');
+      for (const [name, p] of Object.entries(symbole)) {
+        assert.ok(p.y - 40 >= 0 && p.y + 60 <= fenster.hoehe - 60, `${name} liegt im sichtbaren Bereich (y=${p.y}, Fensterhöhe ${fenster.hoehe})`);
+        assert.ok(p.x - 50 >= 0 && p.x + 50 <= fenster.breite, `${name} liegt im sichtbaren Bereich (x=${p.x})`);
+      }
     } finally {
       await starte('/usr/bin/hdiutil', ['detach', einhaengen, '-force']).catch(() => {});
       await rm(ordner, { recursive: true, force: true, maxRetries: 3 });

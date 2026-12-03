@@ -82,23 +82,21 @@ dmg:
   title: "ByCS Karten-Login ${version}"
   sign: false
   writeUpdateInfo: false
-  # Im Fenster der DMG: das Programm, der Ordner "Programme" zum Hineinziehen und darunter der Hinweis zur
-  # Warnung beim ersten Start (das Programm ist nicht mit einem gekauften Zertifikat signiert).
-  window:
-    width: 540
-    height: 440
+  # Im Fenster der DMG (Hintergrund mit Pfeil: 540 × 380 Punkte, Pfeil auf Höhe 220): ganz oben, als Erstes
+  # zu sehen, der Hinweis zur Warnung beim ersten Start (das Programm ist nicht mit einem gekauften
+  # Zertifikat signiert); darunter das Programm und der Ordner "Programme" zum Hineinziehen.
+  # Ein Test liest die Positionen aus der fertigen DMG und prüft, dass alles im sichtbaren Bereich liegt.
   contents:
-    - x: 130
-      y: 170
-    - x: 410
-      y: 170
-      type: link
-      path: /Applications
     - x: 270
-      y: 330
+      y: 75
       type: file
       path: "build/dmg/Bitte zuerst lesen.txt"
-
+    - x: 130
+      y: 220
+    - x: 410
+      y: 220
+      type: link
+      path: /Applications
 win:
   artifactName: "ByCS-Karten-Login-${version}-Windows.${ext}"
   target:

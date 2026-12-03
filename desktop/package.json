@@ -1,7 +1,7 @@
 {
   "name": "bycs-karten-login",
   "productName": "ByCS Karten-Login",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Anmeldung an der ByCS-Lernplattform mit einer gedruckten QR-Karte (Programm für Mac und Windows)",
   "author": "Schulprojekt ByCS Karten-Login",
