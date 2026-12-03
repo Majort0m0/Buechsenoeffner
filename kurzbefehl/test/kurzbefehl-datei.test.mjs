@@ -20,9 +20,10 @@ import { chromium, webkit } from 'playwright';
 
 import { neuerSchluessel, schluesselKennung, verschluesseln } from '../../shared/bycs-karte.js';
 import { BauFehler, FRAGE_NOCHMAL, FRAGE_SIGNIEREN, HINWEIS_SIGNIEREN, MAX_FRAGEN, SCHLUESSEL_STUECK, baue, enthaeltSchluesselStueck, erzeugeInhalte, frageZustimmung, istJa, istNein, kommandozeile, leseSchluessel, leseSchluesselDatei, ohneSchluessel, signiere } from '../build-kurzbefehl.mjs';
-import { AKTION, AUSGABE, HINWEIS_OHNE_WEBSEITE, NAME_DES_KURZBEFEHLS, UUID } from '../lib/kurzbefehl.mjs';
+import { AKTION, AUSGABE, HINWEIS_OHNE_WEBSEITE, NAME_DES_KURZBEFEHLS, UUID, pruefeKurzbefehl } from '../lib/kurzbefehl.mjs';
 import { xmlText, zuPlistXml } from '../lib/plist.mjs';
-import { MARKE_KARTE, MARKE_SCHLUESSEL, PLATZHALTER, fertigesSkript, ladeVorlage, pruefeVorlage } from '../lib/skript.mjs';
+import { MARKE_KARTE, MARKE_QR_LESER, MARKE_SCHLUESSEL, PLATZHALTER, QR_LESER_DATEI, QR_LESER_LIZENZ_DATEI, fertigesSkript, ladeQrLeser, ladeVorlage, pruefeQrLeser, pruefeVorlage } from '../lib/skript.mjs';
+import { bildGroesse, oeffneFotolabor } from './fotolabor.mjs';
 import { hatPlutil, leseMeldungen, liesPlist, oeffneSeite, plutilLint, spieleKurzbefehl } from './hilfen.mjs';
 
 const starte = promisify(execFile);
@@ -77,8 +78,33 @@ test('Vorlage: Marken, Anführungszeichen und completion(...) sind da, wo der Ba
   assert.throws(() => pruefeVorlage(vorlage.replace(`\`${MARKE_KARTE}\``, `'${MARKE_KARTE}'`)), /schräg/);
   assert.throws(() => pruefeVorlage(`${vorlage}\n// noch ein \` Zeichen`), /schräg/);
   assert.throws(() => pruefeVorlage(vorlage.replace(MARKE_SCHLUESSEL, 'X')), /Marke/);
+  assert.throws(() => pruefeVorlage(vorlage.replace(MARKE_QR_LESER, 'X')), /Marke/);
+  assert.throws(() => pruefeVorlage(vorlage.replace(` = ${MARKE_QR_LESER};`, `(${MARKE_QR_LESER});`)), /Zuweisung/);
   assert.throws(() => pruefeVorlage(vorlage.replaceAll('completion(', 'fertig(')), /completion/);
   assert.throws(() => pruefeVorlage(`${vorlage}${PLATZHALTER}`), /Variablen/);
+});
+
+test('QR-Leser: der gebündelte Stand passt, steckt im fertigen Skript, und Unpassendes wird abgelehnt', () => {
+  const leser = ladeQrLeser();
+  const [hinweis, ausdruck] = leser.split('\n');
+  assert.match(hinweis, /jsQR 1\.4\.0/);
+  assert.match(hinweis, /Apache License 2\.0/);
+  assert.match(readFileSync(QR_LESER_LIZENZ_DATEI, 'utf8'), /Apache License\s+Version 2\.0/);
+  const skript = fertigesSkript(SCHLUESSEL);
+  assert.ok(skript.includes(hinweis), 'der Lizenzhinweis von jsQR steht auch im fertigen Skript');
+  assert.ok(skript.includes(ausdruck));
+  assert.ok(!skript.includes(MARKE_QR_LESER));
+  assert.equal(typeof new Function(`return ${ausdruck};`)(), 'function');
+  for (const falsch of [null, '', ausdruck, `${hinweis}\n${ausdruck}\n`, leser.replace('Apache License', 'Lizenz'), `${leser.slice(0, -1)}\`)`, `${leser.slice(0, -1)}ä)`, `${hinweis}\n// ${ausdruck}`, `${hinweis}\n(${MARKE_KARTE})`, `${hinweis}\n(completion)`, `${hinweis} x */\n${ausdruck}`]) {
+    assert.throws(() => pruefeQrLeser(falsch), /QR-Leser/);
+  }
+});
+
+test('QR-Leser: lib/qr-leser.js ist genau das, was „npm run qr-leser“ aus jsQR erzeugt', async () => {
+  const erzeuger = await import('../lib/erzeuge-qr-leser.mjs');
+  const { text, lizenz } = await erzeuger.erzeugeQrLeser();
+  assert.equal(`${text}\n`, readFileSync(QR_LESER_DATEI, 'utf8'));
+  assert.equal(lizenz, readFileSync(QR_LESER_LIZENZ_DATEI, 'utf8'));
 });
 
 test('fertiges Skript: nur ASCII, Schlüssel genau einmal, Marke für die Karte bleibt, Meldungen unverändert', () => {
@@ -165,8 +191,14 @@ describe('gebaute Kurzbefehl-Datei', () => {
   test('enthält die erwarteten Aktionen in der erwarteten Reihenfolge', nurMitPlutil, () => {
     assert.deepEqual(kurzbefehl.WFWorkflowActions.map((a) => a.WFWorkflowActionIdentifier), [
       'is.workflow.actions.comment',                 // Erklärung für die Lehrkraft
-      'is.workflow.actions.scanbarcode',             // QR- oder Strichcode scannen
-      'is.workflow.actions.gettext',                 // Text
+      'is.workflow.actions.conditional',             // Wenn Kurzbefehleingabe hat keinen Wert (ohne Safari-Seite gestartet)
+      'is.workflow.actions.openurl',                 //   Lernplattform in Safari öffnen
+      'is.workflow.actions.notification',            //   Mitteilung: Teilen → ByCS-Anmeldung
+      'is.workflow.actions.exit',                    //   Kurzbefehl stoppen
+      'is.workflow.actions.conditional',             // Ende von „Wenn“
+      'is.workflow.actions.takephoto',               // Foto aufnehmen
+      'is.workflow.actions.image.resize',            // Bildgröße ändern
+      'is.workflow.actions.image.convert',           // Bild konvertieren
       'is.workflow.actions.base64encode',            // Base64-Codieren
       'is.workflow.actions.runjavascriptonwebpage',  // JavaScript auf Webseite ausführen
       'is.workflow.actions.gettext',                 // Text (die Rückmeldung des Skripts)
@@ -174,25 +206,51 @@ describe('gebaute Kurzbefehl-Datei', () => {
       'is.workflow.actions.alert',                   //   Hinweis anzeigen
       'is.workflow.actions.conditional',             // Ende von „Wenn“
     ]);
-    const [kommentar, scan, text, base64, js, meldung, wenn, hinweis, ende] = kurzbefehl.WFWorkflowActions.map((a) => a.WFWorkflowActionParameters);
+    const [kommentar, ohneSeite, url, mitteilung, stopp, ohneSeiteEnde, foto, kleiner, jpeg, base64, js, meldung, wenn, hinweis, ende] = kurzbefehl.WFWorkflowActions.map((a) => a.WFWorkflowActionParameters);
 
     assert.match(kommentar.WFCommentActionText, new RegExp(`Kennung ${KENNUNG}`));
     assert.ok(!kommentar.WFCommentActionText.includes(SCHLUESSEL));
 
-    assert.deepEqual(scan, { UUID: UUID.SCAN });
+    // Ohne Safari-Seite gestartet: Lernplattform öffnen, Mitteilung, aufhören.
+    assert.deepEqual(ohneSeite, {
+      UUID: UUID.OHNE_SEITE,
+      GroupingIdentifier: UUID.OHNE_SEITE_GRUPPE,
+      WFControlFlowMode: 0,
+      WFInput: { Type: 'Variable', Variable: { WFSerializationType: 'WFTextTokenAttachment', Value: { Type: 'ExtensionInput' } } },
+      WFCondition: 101,
+    });
+    assert.deepEqual(url, { UUID: UUID.URL_OEFFNEN, WFInput: 'https://lernplattform.bycs.de/' });
+    assert.deepEqual(mitteilung, {
+      UUID: UUID.MITTEILUNG,
+      WFNotificationActionTitle: NAME_DES_KURZBEFEHLS,
+      WFNotificationActionBody: 'Tippe jetzt in Safari auf „Teilen“ und dann auf „ByCS-Anmeldung“.',
+      WFNotificationActionSound: false,
+    });
+    assert.equal(mitteilung.WFNotificationActionBody, HINWEIS_OHNE_WEBSEITE);
+    assert.deepEqual(stopp, { UUID: UUID.STOPP });
+    assert.deepEqual(ohneSeiteEnde, { UUID: UUID.OHNE_SEITE_ENDE, GroupingIdentifier: UUID.OHNE_SEITE_GRUPPE, WFControlFlowMode: 2 });
 
-    // Der Scan wird ausdrücklich zu Text gemacht (ein gescannter Code ließe sich sonst auch als Bild weiterreichen).
-    assert.deepEqual(text, {
-      UUID: UUID.KARTENTEXT,
-      CustomOutputName: AUSGABE.KARTENTEXT,
-      WFTextActionText: { WFSerializationType: 'WFTextTokenString', Value: { string: PLATZHALTER, attachmentsByRange: { '{0, 1}': { Type: 'ActionOutput', OutputUUID: UUID.SCAN, OutputName: AUSGABE.SCAN } } } },
+    // Foto: Rückkamera vorgewählt, mit Vorschau (nur dort lässt sich zur Frontkamera wechseln).
+    assert.deepEqual(foto, { UUID: UUID.FOTO, WFCameraCaptureShowPreview: true, WFPhotoCount: 1, WFCameraCaptureDevice: 'Back' });
+    assert.deepEqual(kleiner, {
+      UUID: UUID.KLEINER,
+      WFImageResizeKey: 'Longest Edge',
+      WFImageResizeLength: '1600',
+      WFImage: { WFSerializationType: 'WFTextTokenAttachment', Value: { Type: 'ActionOutput', OutputUUID: UUID.FOTO, OutputName: AUSGABE.FOTO } },
+    });
+    // Immer JPEG (iPads fotografieren oft als HEIF) und ohne Metadaten: In die Webseite kommen keine Ortsangaben.
+    assert.deepEqual(jpeg, {
+      UUID: UUID.JPEG,
+      WFImageFormat: 'JPEG',
+      WFImagePreserveMetadata: false,
+      WFInput: { WFSerializationType: 'WFTextTokenAttachment', Value: { Type: 'ActionOutput', OutputUUID: UUID.KLEINER, OutputName: AUSGABE.KLEINER } },
     });
 
     assert.deepEqual(base64, {
       UUID: UUID.BASE64,
       WFEncodeMode: 'Encode',
       WFBase64LineBreakMode: 'None',
-      WFInput: { WFSerializationType: 'WFTextTokenAttachment', Value: { Type: 'ActionOutput', OutputUUID: UUID.KARTENTEXT, OutputName: AUSGABE.KARTENTEXT } },
+      WFInput: { WFSerializationType: 'WFTextTokenAttachment', Value: { Type: 'ActionOutput', OutputUUID: UUID.JPEG, OutputName: AUSGABE.JPEG } },
     });
 
     assert.deepEqual(Object.keys(js).sort(), ['UUID', 'WFInput', 'WFJavaScript']);
@@ -231,7 +289,8 @@ describe('gebaute Kurzbefehl-Datei', () => {
     assert.deepEqual(kurzbefehl.WFWorkflowTypes, ['ActionExtension']);
     assert.deepEqual(kurzbefehl.WFWorkflowInputContentItemClasses, ['WFSafariWebPageContentItem']);
     assert.equal(kurzbefehl.WFWorkflowHasShortcutInputVariables, true);
-    assert.deepEqual(kurzbefehl.WFWorkflowNoInputBehavior, { Name: 'WFWorkflowNoInputBehaviorShowError', Parameters: { Error: HINWEIS_OHNE_WEBSEITE } });
+    // „Wenn es keine Eingabe gibt: Fortfahren“ (keine Angabe) – sonst käme ein Start vom Home-Bildschirm nie bei „Lernplattform öffnen“ an.
+    assert.ok(!('WFWorkflowNoInputBehavior' in kurzbefehl));
     assert.equal(kurzbefehl.WFWorkflowMinimumClientVersion, 900);
     assert.equal(kurzbefehl.WFWorkflowMinimumClientVersionString, '900');
     assert.equal(typeof kurzbefehl.WFWorkflowClientVersion, 'string');
@@ -240,7 +299,7 @@ describe('gebaute Kurzbefehl-Datei', () => {
   });
 
   test('das Skript in der Datei ist das Skript zum Einfügen – mit der Variable genau an der Stelle der Marke', nurMitPlutil, () => {
-    const js = kurzbefehl.WFWorkflowActions[4].WFWorkflowActionParameters.WFJavaScript.Value;
+    const js = kurzbefehl.WFWorkflowActions.find((a) => a.WFWorkflowActionIdentifier === AKTION.JAVASCRIPT).WFWorkflowActionParameters.WFJavaScript.Value;
     const zumEinfuegen = readFileSync(ergebnis.dateien.skript, 'utf8');
     assert.ok(zumEinfuegen.endsWith('\n'));
     assert.equal(zumEinfuegen.split(MARKE_KARTE).length - 1, 1, 'die Marke steht genau einmal in der Datei zum Einfügen');
@@ -266,38 +325,65 @@ describe('gebaute Kurzbefehl-Datei', () => {
   });
 
   for (const [name, engine] of [['WebKit (wie Safari)', webkit], ['Chromium', chromium]]) {
-    test(`${name}: der Kurzbefehl aus der Datei meldet mit einer echten Karte an und zeigt sonst die Meldung des Skripts`, nurMitPlutil, async () => {
+    test(`${name}: der Kurzbefehl aus der Datei meldet mit dem Foto einer echten Karte an und zeigt sonst die Meldung des Skripts`, nurMitPlutil, async () => {
       const browser = await engine.launch();
+      const labor = await oeffneFotolabor(browser);
+      const { bildwerkzeug } = labor;
       try {
         const zugang = { u: 'jürgen.müßig', p: 'Päss "wort" \'mit\' \\ `allem` ${drin} €' };
-        const karte = await verschluesseln(zugang, SCHLUESSEL);
+        // So groß fotografiert ein iPad (12 Megapixel); verkleinern und umwandeln übernimmt der Kurzbefehl.
+        const aufnahme = await labor.foto(await verschluesseln(zugang, SCHLUESSEL), { breite: 4032, hoehe: 3024, karte: 1500 });
         let s = await oeffneSeite(browser);
-        let lauf = await spieleKurzbefehl(kurzbefehl, karte, async (skript) => (await s.fuehreAus(skript)).texte[0]);
+        let lauf = await spieleKurzbefehl(kurzbefehl, aufnahme, async (skript) => (await s.fuehreAus(skript)).texte[0], { bildwerkzeug });
         assert.equal(lauf.ergebnis, 'OK');
         assert.deepEqual(lauf.hinweise, [], 'bei Erfolg zeigt der Kurzbefehl nichts an');
+        assert.deepEqual([lauf.mitteilungen, lauf.geoeffnet, lauf.gestoppt], [[], [], false], 'aus Safari gestartet, läuft der Kurzbefehl bis zum Ende durch');
+        assert.deepEqual(lauf.fotos, [{ kamera: 'Back', vorschau: true, anzahl: 1 }]);
         assert.equal(s.gesendet.length, 1);
         assert.equal(new URLSearchParams(s.gesendet[0].body).get('username'), zugang.u);
         assert.equal(new URLSearchParams(s.gesendet[0].body).get('password'), zugang.p);
+        // In die Webseite kommt ein kleines JPEG, nicht das große Foto.
+        const eingesetzt = Buffer.from(lauf.eingesetzt, 'base64');
+        assert.deepEqual(bildGroesse(eingesetzt), { art: 'JPEG', breite: 1600, hoehe: 1200 });
+        assert.ok(lauf.eingesetzt.length < 1_500_000, `der eingesetzte Text bleibt überschaubar (${lauf.eingesetzt.length} Zeichen)`);
         await s.schliesse();
 
         // Keine ByCS-Karte: Der Kurzbefehl zeigt die Meldung des Skripts als Hinweis.
         s = await oeffneSeite(browser);
-        lauf = await spieleKurzbefehl(kurzbefehl, 'https://example.org/', async (skript) => (await s.fuehreAus(skript)).texte[0]);
+        lauf = await spieleKurzbefehl(kurzbefehl, await labor.foto('https://example.org/'), async (skript) => (await s.fuehreAus(skript)).texte[0], { bildwerkzeug });
         assert.deepEqual(lauf.hinweise, [{ titel: NAME_DES_KURZBEFEHLS, text: MELDUNG.KEINE_KARTE }]);
         assert.equal(s.gesendet.length, 0);
         await s.schliesse();
 
         // Falsche Seite: Hinweis, zuerst die Lernplattform zu öffnen.
         s = await oeffneSeite(browser, 'https://lernplattform.bycs.de/my/courses.php');
-        lauf = await spieleKurzbefehl(kurzbefehl, karte, async (skript) => (await s.fuehreAus(skript)).texte[0]);
+        lauf = await spieleKurzbefehl(kurzbefehl, aufnahme, async (skript) => (await s.fuehreAus(skript)).texte[0], { bildwerkzeug });
         assert.deepEqual(lauf.hinweise, [{ titel: NAME_DES_KURZBEFEHLS, text: MELDUNG.FALSCHE_SEITE }]);
         assert.equal(s.gesendet.length, 0);
         await s.schliesse();
       } finally {
+        await labor.schliesse();
         await browser.close();
       }
     });
   }
+
+  test('ohne Safari-Seite gestartet (Home-Bildschirm): öffnet die Lernplattform, sagt per Mitteilung, wie es weitergeht, und hört auf', nurMitPlutil, async () => {
+    const keinSkript = async () => { throw new Error('Ohne Safari-Seite darf kein Skript laufen.'); };
+    const lauf = await spieleKurzbefehl(kurzbefehl, new Uint8Array(), keinSkript, { ausSafari: false });
+    assert.deepEqual(lauf, {
+      skript: null, eingesetzt: null, ergebnis: undefined, hinweise: [],
+      mitteilungen: [{ titel: NAME_DES_KURZBEFEHLS, text: HINWEIS_OHNE_WEBSEITE }],
+      geoeffnet: ['https://lernplattform.bycs.de/'],
+      fotos: [], gestoppt: true,
+    });
+    // Mit eigenem Namen (--name) nennt die Mitteilung den Kurzbefehl so, wie er im Teilen-Menü heißt.
+    const eigener = (await erzeugeInhalte({ schluessel: SCHLUESSEL, name: 'Anmeldung 3b' })).kurzbefehl;
+    const zweiter = await spieleKurzbefehl(JSON.parse(JSON.stringify(eigener)), new Uint8Array(), keinSkript, { ausSafari: false });
+    assert.deepEqual(zweiter.mitteilungen, [{ titel: 'Anmeldung 3b', text: 'Tippe jetzt in Safari auf „Teilen“ und dann auf „Anmeldung 3b“.' }]);
+    // Die Selbstprüfung des Baus lässt die alte Einstellung (Fehlermeldung statt Fortfahren) nicht mehr zu.
+    assert.throws(() => pruefeKurzbefehl({ ...eigener, WFWorkflowNoInputBehavior: { Name: 'WFWorkflowNoInputBehaviorShowError', Parameters: { Error: 'x' } } }), /Fortfahren/);
+  });
 });
 
 // ---------- Bau-Programm von der Befehlszeile ----------

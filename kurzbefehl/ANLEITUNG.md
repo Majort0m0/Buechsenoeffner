@@ -3,7 +3,7 @@
 Diese Anleitung ist für Lehrkräfte. Sie brauchen dafür keine Programmierkenntnisse.
 
 **Worum geht es?** Auf dem iPad melden sich die Kinder an der ByCS-Lernplattform an, indem sie ihre
-gedruckte Karte vor die Kamera halten – ohne Kennung und Passwort zu tippen. Dafür sorgt ein
+gedruckte Karte fotografieren – ohne Kennung und Passwort zu tippen. Dafür sorgt ein
 sogenannter *Kurzbefehl* mit dem Namen **„ByCS-Anmeldung“**, den Sie einmal auf jedes iPad laden.
 
 ## Kurzfassung
@@ -29,14 +29,14 @@ Das Wichtigste auf einen Blick. Alles Weitere steht ausführlich in den Abschnit
 1. Safari öffnen und `lernplattform.bycs.de` aufrufen.
 2. Auf „Teilen“ tippen (das Quadrat mit dem Pfeil nach oben).
 3. „ByCS-Anmeldung“ antippen.
-4. Die Karte vor die Kamera halten.
+4. Die Karte vor die Kamera halten und auf den Auslöser tippen.
 
 **Am Ende jeder Stunde:** in der Lernplattform abmelden und die Karten einsammeln.
 
 **Bitte beachten**
 
-- **Erst mit einem einzigen iPad testen.** Der Kurzbefehl wurde am Mac gründlich geprüft, konnte auf
-  einem echten iPad aber **nicht** ausprobiert werden (Abschnitt 7).
+- **Erst mit einem einzigen iPad testen.** Die Fassung mit Foto wurde am Mac gründlich geprüft, konnte
+  auf einem echten iPad aber noch **nicht** ausprobiert werden (Abschnitt 7).
 - **Die Datei enthält den Schul-Schlüssel.** Bitte nicht per E-Mail verschicken und nicht ins Internet stellen.
 - **Erscheint ein Hinweis mit Text?** Was er bedeutet und was zu tun ist, steht in Abschnitt 4.
 - **Kein Mac zur Hand, oder das Signieren klappt nicht?** Dann hilft die Notlösung in Abschnitt 3.
@@ -52,7 +52,6 @@ Das Wichtigste auf einen Blick. Alles Weitere steht ausführlich in den Abschnit
 5. [Passwort geändert, Karte verloren, iPad weg](#5-passwort-geändert-karte-verloren-ipad-weg)
 6. [Was die Verschlüsselung schützt – und was nicht](#6-was-die-verschlüsselung-schützt--und-was-nicht)
 7. [Für Neugierige und die Systembetreuung](#7-für-neugierige-und-die-systembetreuung)
-8. [Anhang: das Skript zum Kopieren](#8-anhang-das-skript-zum-kopieren)
 
 **Das brauchen Sie**
 
@@ -212,8 +211,8 @@ Beim ersten Mal stellt das iPad einige Fragen. Bitte jeweils erlauben – wenn a
 **„Immer erlauben“** (nicht „Einmal erlauben“):
 
 - ob „Kurzbefehle“ auf die **Kamera** zugreifen darf,
-- ob „ByCS-Anmeldung“ **JavaScript** mit dem gescannten Text **ausführen** darf
-  (ungefähr: „Darf ‚ByCS-Anmeldung‘ JavaScript mit … ausführen?“),
+- ob „ByCS-Anmeldung“ **JavaScript** mit dem Foto **ausführen** oder das Foto an die Webseite geben
+  darf (ungefähr: „Darf ‚ByCS-Anmeldung‘ JavaScript mit … ausführen?“),
 - ob der Kurzbefehl auf die **Webseite** zugreifen darf (ungefähr: „JavaScript-Zugriff auf diese
   Webseite erlauben?“ oder „Darf ‚ByCS-Anmeldung‘ auf ‚auth.bycs.de‘ zugreifen?“).
 
@@ -235,6 +234,21 @@ Kurzbefehl zu den Favoriten hinzufügen. Dann steht er immer ganz oben.
 Passwort zu sichern, bitte „Nicht jetzt“ oder „Nie für diese Website“ wählen. Und am Ende der
 Stunde in der Lernplattform abmelden.
 
+### 1.5 Auf Wunsch: auf den Home-Bildschirm legen
+
+Der Kurzbefehl kann auch auf dem Home-Bildschirm liegen: in der App Kurzbefehle die Details des
+Kurzbefehls öffnen (ⓘ) und **„Zum Home-Bildschirm“** antippen (je nach Version steht das unter „Teilen“).
+
+**Was passiert beim Antippen?** Der Kurzbefehl öffnet die Lernplattform in Safari und zeigt die Mitteilung
+„Tippe jetzt in Safari auf „Teilen“ und dann auf „ByCS-Anmeldung“.“ Danach geht es weiter wie in
+Abschnitt 2, ab Schritt 2. Es spart also nur das Eintippen der Adresse.
+
+Ganz ohne „Teilen“ geht es leider nicht: Apple erlaubt einem Kurzbefehl nur dann, eine Webseite
+auszufüllen, wenn er aus dem Teilen-Menü von Safari gestartet wurde.
+
+Beim ersten Mal fragt das iPad eventuell, ob der Kurzbefehl `lernplattform.bycs.de` öffnen und ob
+„Kurzbefehle“ **Mitteilungen** senden darf. Bitte beides erlauben.
+
 ---
 
 ## 2. So melden sich die Kinder an (4 Schritte)
@@ -245,13 +259,19 @@ Diese vier Schritte können Sie der Klasse zeigen:
    Es erscheint die Seite, auf der man sonst Kennung und Passwort eintippt.
 2. **Auf „Teilen“ tippen.** Das ist das Quadrat mit dem Pfeil nach oben.
 3. **„ByCS-Anmeldung“ antippen.** Die Kamera geht an.
-4. **Die Karte vor die Kamera halten.** Kurz warten – die Lernplattform öffnet sich. Fertig!
+4. **Die Karte fotografieren.** Karte vor die Kamera halten, auf den runden Auslöser tippen und kurz
+   warten – die Lernplattform öffnet sich. Fertig!
+
+Fragt das iPad nach dem Foto noch einmal nach, auf „Foto verwenden“ (oder „Fertig“) tippen.
+
+**Lieber die Kamera auf der Bildschirmseite?** In der Kameravorschau auf das Symbol mit den zwei Pfeilen
+tippen. Dann nimmt das iPad die Frontkamera, und das Kind sieht sich und die Karte auf dem Bildschirm.
 
 **Am Ende der Stunde:** in der Lernplattform abmelden und die Karten einsammeln. Sonst landet das
 nächste Kind an diesem iPad im Konto seines Vorgängers.
 
-Damit es gut klappt: Karte ruhig halten, nicht zu nah, bei gutem Licht und ohne Spiegelung. Der
-QR-Code sollte ganz im Bild sein.
+Damit es gut klappt: Karte etwa in die Bildmitte halten, 15 bis 30 cm von der Kamera entfernt, ruhig, bei
+gutem Licht und ohne Spiegelung. Der QR-Code muss ganz im Bild sein. Schräg oder kopfüber macht nichts.
 
 Erscheint stattdessen ein Hinweis mit Text, steht in Abschnitt 4, was er bedeutet. Fragt das iPad
 nach dem Zugriff auf eine andere Seite als `auth.bycs.de`, bitte **„Nicht erlauben“** wählen.
@@ -274,8 +294,12 @@ Sie brauchen den Text des Skripts in der Zwischenablage des iPads. Es gibt zwei 
 - **Mit Mac (empfohlen):** Die Datei `dist/ByCS-Anmeldung-Skript.txt` aus Schritt 1.1 auf das iPad
   bringen (zum Beispiel per AirDrop), dort öffnen, alles markieren und kopieren. In dieser Fassung
   ist Ihr Schul-Schlüssel schon eingetragen.
-- **Ohne Mac:** Den Text aus dem [Anhang](#8-anhang-das-skript-zum-kopieren) kopieren. In dieser
-  Fassung fehlt der Schlüssel noch. Sie tragen ihn in Schritt 6 selbst ein.
+- **Ohne Mac:** Die Datei [`Skript-Vorlage.txt`](Skript-Vorlage.txt) öffnen (sie liegt im selben Ordner wie
+  diese Anleitung), alles markieren und kopieren. In dieser Fassung fehlt der Schlüssel noch. Sie tragen
+  ihn in Schritt 7 selbst ein.
+
+Das Skript ist lang (rund 60 000 Zeichen), weil der QR-Leser mit darin steckt. Beim Einfügen kann das iPad
+deshalb einen Moment brauchen.
 
 ### Die Schritte
 
@@ -288,24 +312,26 @@ Sie brauchen den Text des Skripts in der Zwischenablage des iPads. Es gibt zwei 
    **„Safari-Webseiten“** angehakt lassen. Der Kasten lautet danach „Safari-Webseiten von
    Share-Sheet erhalten“.
 
-3. **Karte scannen.** Aktion **„QR- oder Strichcode scannen“** hinzufügen (Suche: `QR`). Auf
-   neueren iPads lässt sich in dieser Aktion ein Modus wählen: Dort muss **„Scannen“** stehen
-   (die Kamera liest die Karte) – nicht die andere Möglichkeit, die einen Code aus einem Bild liest.
+3. **Karte fotografieren.** Aktion **„Foto aufnehmen“** hinzufügen. Auf den kleinen Pfeil in der Aktion
+   tippen: **„Kameravorschau anzeigen“** muss eingeschaltet sein (nur dort lässt sich die Kamera
+   wechseln), als Kamera ist **„Rückseite“** gewählt.
 
-4. **Text.** Aktion **„Text“** hinzufügen. In das Textfeld tippen und über der Tastatur die
-   Variable **„QR-/Strichcode“** auswählen. Sonst nichts hineinschreiben. (Dieser Schritt sorgt
-   dafür, dass die Karte als Text weitergereicht wird und nicht als Bild.)
+4. **Foto verkleinern.** Aktion **„Bildgröße ändern“** hinzufügen. Sie übernimmt von selbst das Foto. Statt
+   „Größe“ die Einstellung **„Längste Kante“** wählen und als Wert `1600` eintragen.
 
-5. **Sicherheits-Schritt.** Aktion **„Base64-Codieren“** hinzufügen (Suche: `Base64`). Sie zeigt
-   „Text mit Base64 codieren“. Auf den kleinen Pfeil in der Aktion tippen und bei
+5. **Foto umwandeln.** Aktion **„Bild konvertieren“** hinzufügen. Als Format **JPEG** wählen und (kleiner
+   Pfeil) **„Metadaten erhalten“** ausschalten. So kommen keine Ortsangaben in die Webseite.
+
+6. **Sicherheits-Schritt.** Aktion **„Base64-Codieren“** hinzufügen (Suche: `Base64`). Sie zeigt
+   „Konvertiertes Bild mit Base64 codieren“. Auf den kleinen Pfeil in der Aktion tippen und bei
    **„Zeilenumbrüche“** die Einstellung **„Ohne“** wählen.
 
-6. **Skript.** Aktion **„JavaScript auf Webseite ausführen“** hinzufügen (Suche: `JavaScript`).
+7. **Skript.** Aktion **„JavaScript auf Webseite ausführen“** hinzufügen (Suche: `JavaScript`).
    - Oben in der Aktion muss „JavaScript für **Kurzbefehleingabe** ausführen“ stehen. Steht dort
      etwas anderes (zum Beispiel „Webseite“ oder „Base64-Codiert“), darauf tippen und
      „Kurzbefehleingabe“ wählen.
    - Den Beispieltext im großen Textfeld vollständig löschen und das kopierte Skript einfügen.
-   - Nur bei der Fassung aus dem Anhang: Im Skript das Wort `SCHUL_SCHLUESSEL_HIER_EINSETZEN`
+   - Nur bei der Fassung aus `Skript-Vorlage.txt`: Im Skript das Wort `SCHUL_SCHLUESSEL_HIER_EINSETZEN`
      suchen (es steht weit oben) und durch die 43 Zeichen Ihres Schul-Schlüssels ersetzen. Die
      beiden einfachen Anführungszeichen davor und dahinter bleiben stehen. Bitte den Schlüssel
      aus der Schlüssel-Datei kopieren und einsetzen, nicht abtippen: Beim Tippen macht das iPad
@@ -316,43 +342,55 @@ Sie brauchen den Text des Skripts in der Zwischenablage des iPads. Es gibt zwei 
      **„Base64-Codiert“** auswählen. Die beiden schrägen Anführungszeichen davor und dahinter
      müssen stehen bleiben.
 
-   **Ganz wichtig:** An diese Stelle gehört nur „Base64-Codiert“ – niemals „QR-/Strichcode“ oder
-   „Text“. Sonst könnte ein böswillig gestalteter QR-Code eigene Befehle in die Anmeldeseite
-   einschleusen.
+   **Ganz wichtig:** An diese Stelle gehört nur „Base64-Codiert“ – niemals etwas anderes. Sonst
+   funktioniert der Kurzbefehl nicht, und es könnten fremde Befehle in die Anmeldeseite gelangen.
 
-7. **Noch einmal Text.** Wieder eine Aktion **„Text“** hinzufügen. In das Textfeld tippen und über
+8. **Text.** Aktion **„Text“** hinzufügen. In das Textfeld tippen und über
    der Tastatur die Variable **„JavaScript-Ergebnis“** auswählen. Sonst nichts hineinschreiben.
    (Dieser Schritt macht aus der Rückmeldung des Skripts einen Text, den „Wenn“ vergleichen kann.)
 
-8. **Wenn.** Direkt danach die Aktion **„Wenn“** hinzufügen. Sie übernimmt von selbst das Ergebnis
+9. **Wenn.** Direkt danach die Aktion **„Wenn“** hinzufügen. Sie übernimmt von selbst das Ergebnis
    der Aktion darüber und zeigt „Wenn **Text** …“. Als Bedingung **„ist nicht“** wählen und als
    Text `OK` eintragen (zwei Großbuchstaben). Steht hinter „Wenn“ etwas anderes als „Text“: darauf
    tippen, „Variable auswählen“ wählen und auf das Ergebnis der „Text“-Aktion direkt darüber tippen.
 
-9. **Hinweis.** Aktion **„Hinweis anzeigen“** hinzufügen und direkt unter „Wenn“ ziehen (also vor
-   „Sonst“). Den vorgegebenen Text löschen und stattdessen die Variable **„JavaScript-Ergebnis“**
-   einsetzen. Auf den kleinen Pfeil tippen, als Titel `ByCS-Anmeldung` eintragen und
-   „Taste „Abbrechen“ anzeigen“ ausschalten. Unter „Sonst“ bleibt alles leer.
+10. **Hinweis.** Aktion **„Hinweis anzeigen“** hinzufügen und direkt unter „Wenn“ ziehen (also vor
+    „Sonst“). Den vorgegebenen Text löschen und stattdessen die Variable **„JavaScript-Ergebnis“**
+    einsetzen. Auf den kleinen Pfeil tippen, als Titel `ByCS-Anmeldung` eintragen und
+    „Taste „Abbrechen“ anzeigen“ ausschalten. Unter „Sonst“ bleibt alles leer.
 
-10. **Fertig.** Jetzt weiter mit Schritt 1.3 und 1.4.
+11. **Nur für den Home-Bildschirm (auf Wunsch).** Diese Aktionen ganz nach oben ziehen, vor „Foto
+    aufnehmen“:
+    - **„Wenn“**: als Variable „Kurzbefehleingabe“ wählen, als Bedingung **„hat keinen Wert“**.
+    - Darunter, vor „Sonst“: **„URLs öffnen“** mit `https://lernplattform.bycs.de/`, dann **„Mitteilung
+      anzeigen“** mit dem Text `Tippe jetzt in Safari auf „Teilen“ und dann auf „ByCS-Anmeldung“.`, dann
+      **„Kurzbefehl stoppen“**.
+    - Im Kasten ganz oben muss bei „Wenn es keine Eingabe gibt“ **„Fortfahren“** stehen.
+
+12. **Fertig.** Jetzt weiter mit Schritt 1.3 und 1.4.
 
 Zum Vergleich – so sieht der fertige Kurzbefehl aus:
 
 ```
-Safari-Webseiten von Share-Sheet erhalten
-QR- oder Strichcode scannen
-Text:  [QR-/Strichcode]
-[Text] mit Base64 codieren          (Zeilenumbrüche: Ohne)
+Safari-Webseiten von Share-Sheet erhalten     (keine Eingabe: Fortfahren)
+Wenn [Kurzbefehleingabe] hat keinen Wert       (nur mit Schritt 11)
+    https://lernplattform.bycs.de/ öffnen
+    Mitteilung „Tippe jetzt in Safari …“ anzeigen
+    Kurzbefehl stoppen
+Ende von „Wenn“
+Foto mit Kamera Rückseite aufnehmen            (Kameravorschau anzeigen: an)
+Größe von [Foto] auf Längste Kante ändern: 1600
+[Geändertes Bild] in JPEG konvertieren         (Metadaten erhalten: aus)
+[Konvertiertes Bild] mit Base64 codieren       (Zeilenumbrüche: Ohne)
 JavaScript für [Kurzbefehleingabe] ausführen
 Text:  [JavaScript-Ergebnis]
 Wenn [Text] ist nicht OK
     Hinweis [JavaScript-Ergebnis] anzeigen
-Sonst
 Ende von „Wenn“
 ```
 
-Im Kurzbefehl, den das Programm am Mac baut, heißen die beiden „Text“-Ergebnisse zur besseren
-Unterscheidung „Kartentext“ und „Meldung“. Sonst ist er genauso aufgebaut.
+Im Kurzbefehl, den das Programm am Mac baut, heißt das „Text“-Ergebnis zur besseren Unterscheidung
+„Meldung“. Sonst ist er genauso aufgebaut.
 
 **Weitere iPads:** Der von Hand gebaute Kurzbefehl lässt sich von diesem iPad an andere iPads
 weitergeben: in der App Kurzbefehle lange auf den Kurzbefehl drücken → „Teilen“ → AirDrop. Das iPad
@@ -372,21 +410,24 @@ Diese Texte zeigt der Kurzbefehl selbst an. Er zeigt nie Kennung, Passwort oder 
 | Meldung | Was sie bedeutet | Was tun |
 |---|---|---|
 | „Das ist nicht die ByCS-Anmeldeseite. Öffne die Lernplattform in Safari und starte den Kurzbefehl noch einmal. Siehst du schon Kurse? Dann ist schon jemand angemeldet. Sind es nicht deine, melde dich zuerst ab.“ | Der Kurzbefehl wurde auf einer anderen Seite gestartet. Er arbeitet nur auf der Anmeldeseite von ByCS (auth.bycs.de). | `lernplattform.bycs.de` öffnen, bis die Anmeldeseite zu sehen ist, dann noch einmal starten. Sind schon Kurse zu sehen, ist an diesem iPad bereits jemand angemeldet. Gehören sie nicht dem Kind, zuerst abmelden. |
-| „Das ist keine ByCS-Anmeldekarte. Bitte halte deine Anmeldekarte vor die Kamera.“ | Gescannt wurde ein anderer QR-Code (zum Beispiel aus einem Schulbuch). | Die eigene Anmeldekarte scannen. |
+| „Das ist keine ByCS-Anmeldekarte. Bitte halte deine Anmeldekarte vor die Kamera.“ | Auf dem Foto war ein anderer QR-Code (zum Beispiel aus einem Schulbuch). | Die eigene Anmeldekarte fotografieren, etwa in der Bildmitte. |
 | „Diese Karte passt nicht zu diesem iPad: Sie wurde mit einem anderen Schul-Schlüssel erstellt. Bitte sag deiner Lehrkraft Bescheid.“ | Karte und Kurzbefehl gehören zu verschiedenen Schul-Schlüsseln. | Schlüssel-Kennung vergleichen: Sie steht im Kartengenerator und oben im Kurzbefehl. Entweder die Karte mit dem richtigen Schlüssel neu drucken oder den Kurzbefehl mit dem richtigen Schlüssel neu bauen. |
-| „Die Karte konnte nicht gelesen werden. Bitte scanne sie noch einmal. Klappt es wieder nicht, brauchst du eine neue Karte.“ | Der Code wurde unvollständig gelesen, oder die Karte ist beschädigt (Knick, Fleck, Kratzer). | Noch einmal scannen, ruhig und bei gutem Licht. Hilft das nicht: Karte neu drucken. |
+| „Die Karte konnte nicht gelesen werden. Bitte fotografiere sie noch einmal. Klappt es wieder nicht, brauchst du eine neue Karte.“ | Der Code wurde unvollständig gelesen, oder die Karte ist beschädigt (Knick, Fleck, Kratzer). | Noch einmal fotografieren, ruhig und bei gutem Licht. Hilft das nicht: Karte neu drucken. |
 | „Auf der Karte stehen keine gültigen Zugangsdaten. Bitte sag deiner Lehrkraft Bescheid.“ | Die Karte ließ sich entschlüsseln, enthält aber keine Kennung oder kein Passwort. Das kommt bei Karten aus dem Kartengenerator nicht vor. | Karte im Kartengenerator neu erstellen. |
-| „Es wurde kein QR-Code erkannt. Bitte versuche es noch einmal.“ | Vom Scan ist kein Text angekommen. | Noch einmal versuchen. |
+| „Auf dem Foto war kein Code zu erkennen. Halte die Karte näher an die Kamera und versuche es noch einmal.“ | Der QR-Code ist auf dem Foto zu klein, unscharf, abgeschnitten oder spiegelt. | Karte ganz ins Bild, 15 bis 30 cm vor die Kamera, ruhig halten, dann den Auslöser antippen. Zur Not die andere Kamera nehmen: Die Rückkamera macht meist die schärferen Bilder. |
+| „Das Foto konnte nicht gelesen werden. Bitte versuche es noch einmal.“ | Das Foto kam leer oder beschädigt im Skript an. | Noch einmal versuchen. Kommt die Meldung immer: Bei einem Kurzbefehl, der von Hand gebaut wurde, Abschnitt 3, Schritte 3 bis 6 prüfen. |
+| „Das Foto ist zu groß für diesen Kurzbefehl. Bitte sag deiner Lehrkraft Bescheid.“ | Das Foto wurde vor dem Skript nicht verkleinert. Das passiert nur beim Bau von Hand. | Abschnitt 3, Schritt 4: „Bildgröße ändern“ muss vorhanden sein, mit „Längste Kante“ und 1600. |
+| „Dieses Gerät kann das Foto auf dieser Seite nicht auswerten. Bitte sag deiner Lehrkraft Bescheid.“ | Dem Browser fehlt eine nötige Bild-Funktion. Das ist bei aktuellen iPads nicht zu erwarten. | iPadOS aktualisieren. |
 | „Die Seite zeigt schon eine Fehlermeldung. Damit dein Zugang nicht gesperrt wird, wurde nichts abgeschickt. Bitte sag deiner Lehrkraft Bescheid.“ | Die Anmeldeseite zeigt bereits einen Fehler – meist, weil ein Versuch davor mit falschem Passwort abgelehnt wurde. Der Kurzbefehl versucht es dann absichtlich nicht noch einmal: Zu viele Fehlversuche können den Zugang sperren. | Die rote Meldung auf der Seite lesen. Stimmt das Passwort auf der Karte nicht mehr, eine neue Karte drucken (Abschnitt 5). Für einen neuen Versuch die Lernplattform neu aufrufen. |
 | „Die Anmeldung wurde gerade schon abgeschickt. Bitte warte einen Moment. Passiert nichts, lade die Seite neu.“ | Der Kurzbefehl wurde auf derselben Seite zweimal gestartet. Er schickt die Anmeldung nur einmal ab. | Kurz warten. Tut sich nichts, die Seite neu laden und noch einmal starten. |
 | „Auf dieser Seite fehlt das Anmeldeformular. Lade die Seite neu und versuche es noch einmal.“ | Die Seite gehört zu ByCS, zeigt aber gerade nicht die Felder für Kennung und Passwort (zum Beispiel eine Zwischenseite). | Seite neu laden. Kommt die Meldung immer, hat ByCS die Anmeldeseite vermutlich umgebaut – dann braucht der Kurzbefehl eine neue Fassung. |
 | „Der Login-Knopf lässt sich gerade nicht drücken. Lade die Seite neu und versuche es noch einmal.“ | Der Knopf „Login“ ist auf der Seite gesperrt. | Seite neu laden und noch einmal starten. |
 | „Das Anmeldeformular sieht anders aus als erwartet. Zur Sicherheit wurde nichts eingetragen. Bitte sag deiner Lehrkraft Bescheid.“ | Das Formular würde die Daten nicht an den Anmeldedienst von ByCS schicken, oder es ist anders aufgebaut als bekannt. Zur Sicherheit trägt der Kurzbefehl dann nichts ein. | Seite schließen und die Lernplattform neu aufrufen. Kommt die Meldung immer, hat ByCS die Seite vermutlich umgebaut – dann braucht der Kurzbefehl eine neue Fassung. |
-| „In diesem Kurzbefehl fehlt der Schul-Schlüssel. Bitte sag deiner Lehrkraft Bescheid.“ | Im Skript steht kein gültiger Schlüssel. Das passiert nur beim Bau von Hand. | Abschnitt 3, Schritt 6: Der Schlüssel muss genau 43 Zeichen haben und zwischen den einfachen Anführungszeichen stehen. |
-| „Der Kurzbefehl ist nicht richtig eingerichtet: Die gescannte Karte kommt nicht im Skript an. Bitte sag deiner Lehrkraft Bescheid.“ | Im Skript steht an der Stelle für die Karte nicht die Variable „Base64-Codiert“. Das passiert nur beim Bau von Hand. | Abschnitt 3, Schritt 5 und 6 prüfen: Die Aktion „Base64-Codieren“ muss vorhanden sein, und im Skript muss zwischen den schrägen Anführungszeichen die Variable „Base64-Codiert“ stehen. |
+| „In diesem Kurzbefehl fehlt der Schul-Schlüssel. Bitte sag deiner Lehrkraft Bescheid.“ | Im Skript steht kein gültiger Schlüssel. Das passiert nur beim Bau von Hand. | Abschnitt 3, Schritt 7: Der Schlüssel muss genau 43 Zeichen haben und zwischen den einfachen Anführungszeichen stehen. |
+| „Der Kurzbefehl ist nicht richtig eingerichtet: Das Foto der Karte kommt nicht im Skript an. Bitte sag deiner Lehrkraft Bescheid.“ | Im Skript steht an der Stelle für die Karte nicht die Variable „Base64-Codiert“. Das passiert nur beim Bau von Hand. | Abschnitt 3, Schritte 6 und 7 prüfen: Die Aktion „Base64-Codieren“ muss vorhanden sein, und im Skript muss zwischen den schrägen Anführungszeichen die Variable „Base64-Codiert“ stehen. |
 | „Dieses Gerät kann die Karte auf dieser Seite nicht entschlüsseln. Bitte sag deiner Lehrkraft Bescheid.“ | Dem Browser fehlt die nötige Verschlüsselungs-Funktion. Das ist bei aktuellen iPads nicht zu erwarten. | iPadOS aktualisieren. |
 | „Unerwarteter Fehler im Kurzbefehl. Bitte sag deiner Lehrkraft Bescheid.“ (eventuell mit einem Wort in Klammern dahinter) | Im Skript ist etwas Unvorhergesehenes passiert. | Seite neu laden und noch einmal versuchen. Bleibt es dabei, bitte das Wort in Klammern notieren und weitergeben. |
-| „Bitte öffne zuerst die Lernplattform in Safari. Tippe dort auf „Teilen“ und wähle dann diesen Kurzbefehl.“ | Der Kurzbefehl wurde in der App Kurzbefehle oder vom Home-Bildschirm gestartet. | In Safari über „Teilen“ starten (Abschnitt 2). |
+| „Tippe jetzt in Safari auf „Teilen“ und dann auf „ByCS-Anmeldung“.“ (als Mitteilung) | Kein Fehler: Der Kurzbefehl wurde vom Home-Bildschirm, in der App Kurzbefehle oder mit Siri gestartet und hat die Lernplattform geöffnet. | Wie angezeigt weitermachen (Abschnitt 1.5). |
 
 ### Meldungen des iPads
 
@@ -400,13 +441,16 @@ iPadOS-Version etwas anders sein.
 | „Kurzbefehl kann nicht geöffnet werden“ oder „Kurzbefehl kann nicht importiert werden“ beim Hinzufügen – oft mit dem Hinweis, das Importieren von nicht signierten Kurzbefehldateien werde nicht unterstützt | Vermutlich wurde die Datei aus dem Ordner `unsigniert` verwendet. Bitte `dist/ByCS-Anmeldung.shortcut` nehmen. Hilft das nicht, den Kurzbefehl am Mac neu bauen. |
 | Im Kurzbefehl steht bei einer Aktion „Diese Aktion konnte nicht gefunden werden“ | Dieses iPad kennt eine der Aktionen nicht – vermutlich ist iPadOS zu alt. Bitte die dort genannte „ID der fehlenden Aktion“ notieren und weitergeben. Als Ausweg den Kurzbefehl nach Abschnitt 3 von Hand bauen. |
 | Die Kamera bleibt schwarz oder geht nicht an – oder das iPad meldet, „Kurzbefehle“ benötige Zugriff auf die Kamera | Einstellungen → Datenschutz & Sicherheit → Kamera: „Kurzbefehle“ muss eingeschaltet sein. Steht „Kurzbefehle“ dort noch nicht in der Liste, hat das iPad noch nie nach der Kamera gefragt: den Kurzbefehl noch einmal aus Safari starten und die Frage nach der Kamera erlauben. |
-| Nach dem Antippen erscheint „In der App ‚Kurzbefehle‘ fortsetzen“, oder das iPad wechselt von selbst in die App Kurzbefehle | Dann kann dieses iPad die Karte nicht direkt aus dem Teilen-Menü heraus scannen. Nach dem Wechsel fehlt dem Kurzbefehl die Verbindung zur Safari-Seite; die Anmeldung klappt so nicht. Bitte diese Beobachtung zusammen mit der iPadOS-Version weitergeben (siehe Abschnitt 7, „Nicht geprüft“). |
+| Nach dem Antippen erscheint „In der App ‚Kurzbefehle‘ fortsetzen“, oder das iPad wechselt von selbst in die App Kurzbefehle | Dann kann dieses iPad nicht direkt aus dem Teilen-Menü heraus fotografieren. Nach dem Wechsel fehlt dem Kurzbefehl die Verbindung zur Safari-Seite; die Anmeldung klappt so nicht. Bitte diese Beobachtung zusammen mit der iPadOS-Version weitergeben (siehe Abschnitt 7, „Nicht geprüft“). |
 | Der Kurzbefehl erfordere „Datenschutzberechtigungen, die in dieser Umgebung nicht gewährt werden können“ | Eine der Erlaubnis-Fragen aus Schritt 1.4 konnte nicht gestellt werden. In der App Kurzbefehle die Details des Kurzbefehls öffnen (ⓘ) und unter „Datenschutz“ nachsehen, ob sich die Erlaubnis dort erteilen lässt. (Das konnten wir nicht ausprobieren.) |
 | „JavaScript-Zeitüberschreitung“ – das Skript habe zu lange gebraucht | Das Skript konnte nicht rechtzeitig antworten, zum Beispiel weil die Seite noch geladen hat. Seite neu laden, warten, bis sie fertig aufgebaut ist, und noch einmal starten. |
-| „JavaScript auf Webseite ausführen“ sei fehlgeschlagen, weil **keine Webseite als Eingabe** übergeben wurde – oder: Safari-Webseitenobjekte seien nur verfügbar, wenn der Kurzbefehl in Safari als Aktionserweiterung läuft | Der Kurzbefehl wurde nicht aus dem Teilen-Menü von Safari gestartet. Bitte wie in Abschnitt 2 starten. Kommt die Meldung auch dann – etwa weil das iPad zum Scannen in die App Kurzbefehle wechselt –, funktioniert dieser Weg auf dieser iPadOS-Version leider nicht (siehe Abschnitt 7, „Nicht geprüft“). |
-| „Ungültiges JavaScript“ oder eine englische Meldung mit „SyntaxError“ | Das Skript wurde beim Bau von Hand verändert. Aktion „JavaScript auf Webseite ausführen“ leeren und das Skript neu einfügen (Abschnitt 3, Schritt 6). Häufigste Ursache: Ein schräges Anführungszeichen wurde mitgelöscht. |
+| „JavaScript auf Webseite ausführen“ sei fehlgeschlagen, weil **keine Webseite als Eingabe** übergeben wurde – oder: Safari-Webseitenobjekte seien nur verfügbar, wenn der Kurzbefehl in Safari als Aktionserweiterung läuft | Der Kurzbefehl wurde nicht aus dem Teilen-Menü von Safari gestartet. Bitte wie in Abschnitt 2 starten. Kommt die Meldung auch dann – etwa weil das iPad zum Fotografieren in die App Kurzbefehle wechselt –, funktioniert dieser Weg auf dieser iPadOS-Version leider nicht (siehe Abschnitt 7, „Nicht geprüft“). |
+| „Ungültiges JavaScript“ oder eine englische Meldung mit „SyntaxError“ | Das Skript wurde beim Bau von Hand verändert. Aktion „JavaScript auf Webseite ausführen“ leeren und das Skript neu einfügen (Abschnitt 3, Schritt 7). Häufigste Ursache: Ein schräges Anführungszeichen wurde mitgelöscht. |
+| Nach dem Foto passiert nichts, oder der Kurzbefehl verschwindet ohne Meldung | Möglicherweise hatte das iPad zu wenig Arbeitsspeicher für das Foto. Andere Apps schließen und noch einmal versuchen. Bleibt es dabei, bitte iPad-Modell und iPadOS-Version weitergeben (siehe Abschnitt 7, „Nicht geprüft“). |
+| Vom Home-Bildschirm gestartet, öffnet sich Safari, aber die Mitteilung fehlt | Einstellungen → Mitteilungen → Kurzbefehle: „Mitteilungen erlauben“ einschalten. Ein Fokus wie „Nicht stören“ unterdrückt sie ebenfalls. Weiter geht es auch ohne: in Safari auf „Teilen“ und dann auf „ByCS-Anmeldung“ tippen. |
+| In der Kamera gibt es keinen Knopf zum Wechseln | Beim Bau von Hand: In der Aktion „Foto aufnehmen“ muss „Kameravorschau anzeigen“ eingeschaltet sein. Sonst bitte die iPadOS-Version weitergeben. Auf Wunsch lässt sich die Frontkamera dort auch fest einstellen („Vorderseite“). |
 | Das iPad fragt bei jedem Start erneut um Erlaubnis | „Immer erlauben“ wählen statt „Einmal erlauben“. |
-| Nach dem Scannen erscheint wieder die Anmeldeseite, jetzt mit roter Fehlermeldung | ByCS hat Kennung oder Passwort abgelehnt – die Karte ist veraltet. Bitte **nicht** wiederholt versuchen, sondern eine neue Karte drucken (Abschnitt 5). |
+| Nach dem Foto erscheint wieder die Anmeldeseite, jetzt mit roter Fehlermeldung | ByCS hat Kennung oder Passwort abgelehnt – die Karte ist veraltet. Bitte **nicht** wiederholt versuchen, sondern eine neue Karte drucken (Abschnitt 5). |
 
 ---
 
@@ -484,24 +528,37 @@ schützenswerte Zugänge (zum Beispiel von Lehrkräften) sind die Karten nicht g
 
 ### So arbeitet der Kurzbefehl
 
-1. „QR- oder Strichcode scannen“ liest die Karte. Ihr Text beginnt mit `BYCS1:`.
-2. „Text“ und „Base64-Codieren“ verpacken diesen Text so, dass nur noch Buchstaben, Ziffern und die
-   Zeichen `+ / =` übrig bleiben.
-3. „JavaScript auf Webseite ausführen“ startet das Skript in der geöffneten Safari-Seite. Das
-   Skript prüft zuerst, ob die Seite wirklich `https://auth.bycs.de` ist, entschlüsselt dann die
-   Karte mit dem Schul-Schlüssel (AES-256-GCM), trägt Kennung und Passwort ein und drückt genau
-   einmal auf „Login“.
-4. Eine zweite „Text“-Aktion hält die Rückmeldung des Skripts als Text fest. Lautet sie anders als
+1. Gibt es keine Safari-Seite (Start vom Home-Bildschirm), öffnet der Kurzbefehl die Lernplattform, zeigt
+   die Mitteilung und hört auf.
+2. „Foto aufnehmen“ öffnet die Kamera. „Bildgröße ändern“ verkleinert das Foto auf höchstens 1600 Pixel,
+   „Bild konvertieren“ macht daraus ein JPEG ohne Metadaten, also ohne Ortsangaben.
+3. „Base64-Codieren“ verpackt das Bild so, dass nur noch Buchstaben, Ziffern und die Zeichen `+ / =`
+   übrig bleiben.
+4. „JavaScript auf Webseite ausführen“ startet das Skript in der geöffneten Safari-Seite. Das
+   Skript prüft zuerst, ob die Seite wirklich `https://auth.bycs.de` ist. Dann sucht es auf dem Foto den
+   QR-Code (sein Text beginnt mit `BYCS1:`), entschlüsselt ihn mit dem Schul-Schlüssel (AES-256-GCM),
+   trägt Kennung und Passwort ein und drückt genau einmal auf „Login“.
+5. Die „Text“-Aktion hält die Rückmeldung des Skripts als Text fest. Lautet sie anders als
    „OK“, zeigt „Hinweis anzeigen“ diesen Text.
 
-Der Kurzbefehl speichert nichts und schickt nichts an andere Stellen. Die Zugangsdaten gehen nur –
+**Warum ein Foto und kein Scanner?** Die Aktion „QR- oder Strichcode scannen“ kann nur die Rückkamera
+benutzen. Bei „Foto aufnehmen“ lässt sich die Kamera wechseln. Dafür muss das Skript den Code selbst aus
+dem Foto lesen; es benutzt dazu die Bibliothek jsQR (Apache-Lizenz 2.0, siehe `lib/qr-leser-LIZENZ.txt`).
+
+**Warum 1600 Pixel?** Das ist ein Kompromiss: groß genug, dass der Code auch bei etwa 40 cm Abstand noch
+genug Pixel hat (gerechnet, nicht am iPad gemessen), und klein genug, dass der Text im Skript
+überschaubar bleibt. Ein solches Foto ergibt in den Tests etwa 300 000 bis 800 000 Zeichen, das Skript
+selbst hat rund 60 000.
+
+Der Kurzbefehl speichert nichts (auch das Foto nicht) und schickt nichts an andere Stellen. Die Zugangsdaten gehen nur –
 wie beim Eintippen – an den Anmeldedienst von ByCS.
 
 **Warum der Umweg über Base64?** Die Kurzbefehle-App setzt den Inhalt einer Variable wortwörtlich
-in den Text des Skripts ein. Stünde dort der gescannte Text selbst, könnte ein böswillig
-gestalteter QR-Code eigene Befehle einschleusen. Base64-Text enthält kein Zeichen, mit dem das
-möglich wäre. Automatische Tests spielen das mit vielen feindlichen QR-Codes durch – und zeigen
-zur Gegenprobe, dass derselbe Angriff ohne den Base64-Schritt gelingen würde.
+in den Text des Skripts ein. Stünde dort der Inhalt der Karte oder der Bilddatei selbst, könnte ein
+böswillig gestalteter Inhalt eigene Befehle einschleusen. Base64-Text enthält kein Zeichen, mit dem das
+möglich wäre, und den QR-Code liest das Skript erst, wenn es schon läuft. Automatische Tests spielen das
+mit vielen feindlichen QR-Codes durch – und zeigen zur Gegenprobe, dass derselbe Angriff ohne den
+Base64-Schritt gelingen würde.
 
 ### Was geprüft wurde – und was nicht
 
@@ -511,46 +568,46 @@ Geprüft durch automatische Tests am Mac (`npm test` im Ordner `kurzbefehl`):
 
 - Das Skript läuft in den Browser-Engines WebKit (die Technik von Safari) und Chromium gegen einen
   Nachbau der Anmeldeseite, der mit denselben Sicherheits-Kopfzeilen ausgeliefert wird wie die echte
-  Seite: Karten aus dem Kartengenerator werden entschlüsselt und genau einmal abgeschickt, auch mit
-  Umlauten und Sonderzeichen im Passwort. Falscher Schlüssel, beschädigte Karte, fremder QR-Code,
-  falsche Seite und eine bereits angezeigte Fehlermeldung führen zur passenden Meldung – ohne dass
-  etwas abgeschickt wird.
+  Seite: Aus nachgestellten Fotos von Karten wird der Code gelesen, entschlüsselt und genau einmal
+  abgeschickt, auch mit Umlauten und Sonderzeichen im Passwort. Falscher Schlüssel, beschädigte Karte,
+  fremder QR-Code, falsche Seite und eine bereits angezeigte Fehlermeldung führen zur passenden Meldung –
+  ohne dass etwas abgeschickt wird.
+- Die nachgestellten Fotos zeigen Karten klein, schräg, kopfüber, gespiegelt (Frontkamera), unscharf, im
+  Schatten und mit einem zweiten QR-Code im Hintergrund. Weil der QR-Leser unscharfe Codes je nach
+  Bildgröße mal findet und mal nicht, probiert das Skript mehrere Größen. Fotos ohne Code, kaputte und
+  riesige Bilder ergeben eine verständliche Meldung.
+- Ohne Safari-Seite gestartet, öffnet der Kurzbefehl nur die Lernplattform, zeigt die Mitteilung und hört auf.
 - Keine Meldung enthält Kennung, Passwort oder Schlüssel. Auch in dem, was die Kurzbefehle-App
   beim Lauf von der Seite mitbekommt (Adresse, Titel und HTML-Text), stehen keine Zugangsdaten.
-- Feindliche QR-Codes können keinen Programmcode einschleusen.
+- Feindliche QR-Codes und feindliche Bilddateien können keinen Programmcode einschleusen.
 - Die Kurzbefehl-Datei ist formal gültig und enthält die Aktionen in der richtigen Reihenfolge.
-- Zur Gegenprobe wurden 18 absichtliche Fehler in das Skript und den Bau eingebaut (zum Beispiel
-  „Seite nicht prüfen“ oder „zweimal abschicken“). Die Tests haben jeden davon bemerkt.
+- Zur Gegenprobe wurden in einer früheren Fassung 18 absichtliche Fehler in das Skript und den Bau
+  eingebaut (zum Beispiel „Seite nicht prüfen“ oder „zweimal abschicken“), für die Fassung mit Foto
+  fünf weitere. Die Tests haben jeden davon bemerkt.
 
 Zusätzlich am Mac geprüft:
 
-- Das Kurzbefehle-System des Macs liest die erzeugte Datei und versteht alle Einstellungen so, wie
-  sie gemeint sind. (Diese Prüfung läuft auf einem Mac bei `npm test` automatisch mit.)
-  Einzige Ausnahme ist die Aktion „QR- oder Strichcode scannen“: Der Mac konnte sie in dieser
-  Prüfung nicht laden. Ihr Verhalten ließ sich deshalb nur am Programmcode ablesen, nicht
-  ausprobieren.
-- Das Kurzbefehle-System des Macs bestätigt außerdem: Ein gescannter Code ergibt als Text genau
-  seinen Inhalt, Zeichen für Zeichen. Ohne die Aktion „Text“ würde das System aus dem Scan lieber
-  ein Bild machen – deshalb steht diese Aktion im Kurzbefehl. (Läuft ebenfalls bei `npm test` mit.)
+- Das Kurzbefehle-System des Macs liest die erzeugte Datei, kennt alle Aktionen darin und versteht alle
+  Einstellungen so, wie sie gemeint sind. (Diese Prüfung läuft auf einem Mac bei `npm test` automatisch mit.)
 - Der Befehl `shortcuts sign` signiert die Datei. Die signierte Datei wurde wieder ausgepackt: Ihre
   Aktionen sind unverändert. (Diese Prüfung braucht Apple und läuft nur auf Wunsch:
   `BYCS_SIGNIER_TEST=1 npm test`.)
 - Signieren mit Ausgabe auf einem zweiten Laufwerk (am 3. Dezember 2026 mit einem Wegwerf-Schlüssel
   ausprobiert): Direkt dorthin verweigert macOS das Speichern, über den Zwischenordner klappt es.
-- Ein Blick in den Programmcode der Scan-Aktion zeigt: Sie stellt dieselben Anforderungen wie die
-  Aktion „Foto aufnehmen“ – sie braucht eine normale Bildschirm-Oberfläche. Das spricht dafür, dass
-  sie auch aus dem Teilen-Menü heraus die Kamera öffnen kann. Ein Beweis ist es nicht.
 
-**Nicht geprüft**, weil dafür ein echtes iPad nötig ist:
+**Am echten iPad ausprobiert** hat eine Lehrkraft am 3. Dezember 2026 die vorige Fassung mit Scanner: Der
+Kurzbefehl ließ sich hinzufügen, und die Kamera öffnete sich aus dem Teilen-Menü von Safari.
 
-- **Der wichtigste Punkt:** ob „QR- oder Strichcode scannen“ die Kamera öffnet, wenn der
-  Kurzbefehl aus dem Teilen-Menü von Safari gestartet wurde. Wechselt das iPad dafür in die App
-  Kurzbefehle, verliert der Kurzbefehl die Verbindung zur Safari-Seite – dann funktioniert dieser
-  Weg nicht, und es braucht eine andere Lösung.
-- ob der Kurzbefehl sich auf dem iPad hinzufügen lässt und im Teilen-Menü von Safari erscheint,
-- die Übergabe des gescannten Textes an die nächsten Aktionen,
+**Nicht geprüft**, weil die Fassung mit Foto noch auf keinem echten iPad lief:
+
+- **Der wichtigste Punkt:** ob „Foto aufnehmen“ aus dem Teilen-Menü von Safari heraus die Kamera öffnet und
+  das Foto danach im Skript ankommt. Aktionen im Teilen-Menü haben wenig Arbeitsspeicher; deshalb wird das
+  Foto vorher verkleinert. Ob das reicht, zeigt erst ein iPad.
+- ob in der Kameravorschau der Knopf zum Wechseln der Kamera erscheint und ob nach dem Auslöser noch
+  „Foto verwenden“ bestätigt werden muss,
+- wie gut die Frontkamera Karten aus der Nähe scharf stellt,
+- ob beim Start vom Home-Bildschirm die Mitteilung erscheint,
 - welche Erlaubnis-Fragen das iPad stellt und ob „Immer erlauben“ dauerhaft gilt,
-- ob die Anmeldung auf der echten ByCS-Seite vom iPad aus durchläuft,
 - ob das Skript auf dem iPad getrennt von den Skripten der Webseite läuft. Das ist nur eine Annahme:
   Die einzige passende Systemdatei auf dem Mac startet das Skript, sagt aber nichts über eine
   Trennung. Deshalb gilt: den Kurzbefehl nur auf der Anmeldeseite starten und Fragen für andere
@@ -567,8 +624,7 @@ Bezeichner stammen aus diesen Quellen:
 
 - **Das Kurzbefehle-System dieses Macs (macOS 27.2.1)** – es wurde direkt befragt, welche Aktionen
   und Einstellungen es kennt, und es hat die erzeugte Datei gelesen und signiert. Das betrifft die
-  Aktionen „Text“, „Base64-Codieren“, „JavaScript auf Webseite ausführen“, „Wenn“, „Hinweis
-  anzeigen“ und „Kommentar“, die Verweise auf Variablen sowie die Einstellungen für das
+  alle Aktionen des Kurzbefehls, die Verweise auf Variablen sowie die Einstellungen für das
   Teilen-Menü. *Sicherheit: hoch für den Aufbau der Datei. iPadOS verwendet dieselbe Technik,
   konnte aber nicht direkt geprüft werden.*
 - **Eine öffentliche Beschreibung des Dateiformats** (von Entwicklern zusammengetragen, nicht von
@@ -576,14 +632,8 @@ Bezeichner stammen aus diesen Quellen:
   für das Teilen-Menü (`ActionExtension`) und für Safari-Webseiten (`WFSafariWebPageContentItem`).
   *Sicherheit: mittel – die Beschreibung ist einige Jahre alt, deckt sich aber mit dem, was der Mac
   heute versteht.*
-- **Die Aktion „QR- oder Strichcode scannen“** (`is.workflow.actions.scanbarcode`): Der Bezeichner
-  steht samt Beschreibung in den Systembibliotheken dieses Macs und wird übereinstimmend im
-  Aktionsverzeichnis von Matthew Cassinelli genannt
-  (<https://matthewcassinelli.com/actions/scan-qr-bar-code/>). In neueren Systemversionen hat die
-  Aktion zusätzlich einen Modus („Scannen“ oder einen Code aus einem Bild lesen). Die Datei legt
-  den Modus nicht fest; sie verlässt sich darauf, dass „Scannen“ die Voreinstellung ist – so wie bei
-  allen älteren Kurzbefehlen mit dieser Aktion. *Sicherheit: hoch für den Bezeichner, mittel für
-  die Voreinstellung; das Verhalten auf dem iPad ist ungeprüft.*
+- **Der QR-Leser:** jsQR 1.4.0 (<https://github.com/cozmo/jsQR>), dieselbe Bibliothek wie im
+  Kartengenerator und im Programm für Mac und Windows.
 - **Wie das Skript gestartet wird:** Die Datei `ActionExtension.js` in der Kurzbefehle-App dieses
   Macs zeigt, dass das Skript als Rumpf einer Funktion mit dem einen Parameter `completion` läuft.
   Genau so starten es auch die Tests. *Sicherheit: hoch für den Mac; für das iPad sehr
@@ -605,174 +655,7 @@ Bezeichner stammen aus diesen Quellen:
 | `bycs-login-kurzbefehl.js` | das Skript in gut lesbarer Form (Vorlage, ohne Schlüssel) |
 | `Kurzbefehl bauen.command` | Doppelklick am Mac: fragt nach der Schlüssel-Datei und startet den Bau |
 | `build-kurzbefehl.mjs` | baut und signiert den Kurzbefehl |
-| `lib/` | Bausteine des Bau-Programms |
+| `Skript-Vorlage.txt` | das Skript zum Kopieren für den Bau von Hand (Abschnitt 3), ohne Schul-Schlüssel |
+| `lib/` | Bausteine des Bau-Programms und der QR-Leser jsQR mit seinem Lizenztext |
 | `test/` | die automatischen Tests |
 | `dist/` | hier landet der fertige Kurzbefehl – enthält dann den Schul-Schlüssel |
-
----
-
-## 8. Anhang: das Skript zum Kopieren
-
-Diese Fassung enthält **keinen** Schul-Schlüssel. Sie ist für den Bau von Hand ohne Mac gedacht
-(Abschnitt 3). Die Umlaute stehen absichtlich als `ä` und ähnlich im Text; in den Meldungen
-auf dem iPad erscheinen sie ganz normal.
-
-<!-- SKRIPT-ANFANG: Dieser Block wird mit „npm run anleitung“ erzeugt – bitte nicht von Hand ändern. -->
-```js
-// ByCS-Anmeldung mit QR-Karte - Skript fuer die Aktion "JavaScript auf Webseite ausfuehren".
-// Vor dem Benutzen muessen zwei Stellen ersetzt werden: der Schul-Schluessel und die Stelle fuer die Karte.
-// Wie das geht, steht in ANLEITUNG.md, Abschnitt 3.
-(function () {
-  'use strict';
-  var KARTE_BASE64 = `KARTE_HIER_EINSETZEN`;
-  var SCHLUESSEL = 'SCHUL_SCHLUESSEL_HIER_EINSETZEN';
-  var OK = 'OK';
-  var LOGIN_HOST = 'auth.bycs.de';
-  var MELDUNG = {
-    FALSCHE_SEITE: 'Das ist nicht die ByCS-Anmeldeseite. \u00d6ffne die Lernplattform in Safari und starte den Kurzbefehl noch einmal. Siehst du schon Kurse? Dann ist schon jemand angemeldet. Sind es nicht deine, melde dich zuerst ab.',
-    KEIN_FORMULAR: 'Auf dieser Seite fehlt das Anmeldeformular. Lade die Seite neu und versuche es noch einmal.',
-    FORMULAR_FREMD: 'Das Anmeldeformular sieht anders aus als erwartet. Zur Sicherheit wurde nichts eingetragen. Bitte sag deiner Lehrkraft Bescheid.',
-    FEHLER_ANGEZEIGT: 'Die Seite zeigt schon eine Fehlermeldung. Damit dein Zugang nicht gesperrt wird, wurde nichts abgeschickt. Bitte sag deiner Lehrkraft Bescheid.',
-    SCHON_ABGESCHICKT: 'Die Anmeldung wurde gerade schon abgeschickt. Bitte warte einen Moment. Passiert nichts, lade die Seite neu.',
-    KNOPF_GESPERRT: 'Der Login-Knopf l\u00e4sst sich gerade nicht dr\u00fccken. Lade die Seite neu und versuche es noch einmal.',
-    KEIN_CODE: 'Es wurde kein QR-Code erkannt. Bitte versuche es noch einmal.',
-    KEINE_KARTE: 'Das ist keine ByCS-Anmeldekarte. Bitte halte deine Anmeldekarte vor die Kamera.',
-    ANDERER_SCHLUESSEL: 'Diese Karte passt nicht zu diesem iPad: Sie wurde mit einem anderen Schul-Schl\u00fcssel erstellt. Bitte sag deiner Lehrkraft Bescheid.',
-    BESCHAEDIGT: 'Die Karte konnte nicht gelesen werden. Bitte scanne sie noch einmal. Klappt es wieder nicht, brauchst du eine neue Karte.',
-    INHALT_UNGUELTIG: 'Auf der Karte stehen keine g\u00fcltigen Zugangsdaten. Bitte sag deiner Lehrkraft Bescheid.',
-    SCHLUESSEL_UNGUELTIG: 'In diesem Kurzbefehl fehlt der Schul-Schl\u00fcssel. Bitte sag deiner Lehrkraft Bescheid.',
-    EINRICHTUNG: 'Der Kurzbefehl ist nicht richtig eingerichtet: Die gescannte Karte kommt nicht im Skript an. Bitte sag deiner Lehrkraft Bescheid.',
-    KEIN_WEBCRYPTO: 'Dieses Ger\u00e4t kann die Karte auf dieser Seite nicht entschl\u00fcsseln. Bitte sag deiner Lehrkraft Bescheid.',
-    UNERWARTET: 'Unerwarteter Fehler im Kurzbefehl. Bitte sag deiner Lehrkraft Bescheid.'
-  };
-  var gemeldet = false;
-  function melde(text) {
-    if (gemeldet) return;
-    gemeldet = true;
-    if (typeof completion === 'function') completion(text);
-  }
-  function meldeUnerwartet(fehler) {
-    var art = fehler && typeof fehler.name === 'string' && /^[A-Za-z]{1,30}$/.test(fehler.name) ? ' (' + fehler.name + ')' : '';
-    melde(MELDUNG.UNERWARTET + art);
-  }
-  try {
-    if (location.protocol !== 'https:' || location.host !== LOGIN_HOST) {
-      melde(MELDUNG.FALSCHE_SEITE);
-      return;
-    }
-    var SELEKTOREN = {
-      formular: '#kc-form-login',
-      kennung: '#input-username',
-      passwort: '#input-password',
-      knopf: '#button-do-log-in',
-      fehler: '[id^="input-error"], .alert-error, #kc-error-message'
-    };
-    var MERKER = 'data-bycs-karte';
-    var PREFIX = 'BYCS1:';
-    var AAD = new Uint8Array([66, 89, 67, 83, 49]);
-    var KEY_BYTES = 32, NONCE_BYTES = 12, ID_BYTES = 2, TAG_BYTES = 16;
-    var zieltAufAnmeldedienst = function (adresse) {
-      var ziel;
-      try { ziel = new URL(adresse, document.baseURI); } catch (e) { ziel = null; }
-      return !!ziel && ziel.protocol === 'https:' && ziel.host === LOGIN_HOST;
-    };
-    var formularAngabe = function (formular, name) {
-      return Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, name).get.call(formular);
-    };
-    var pruefeSeite = function () {
-      if (location.protocol !== 'https:' || location.host !== LOGIN_HOST) return { meldung: MELDUNG.FALSCHE_SEITE };
-      var formular = document.querySelector(SELEKTOREN.formular);
-      var kennung = document.querySelector(SELEKTOREN.kennung);
-      var passwort = document.querySelector(SELEKTOREN.passwort);
-      var knopf = document.querySelector(SELEKTOREN.knopf);
-      if (!formular || !kennung || !passwort || !knopf) return { meldung: MELDUNG.KEIN_FORMULAR };
-      if (!(formular instanceof HTMLFormElement) || !(kennung instanceof HTMLInputElement) || !(passwort instanceof HTMLInputElement)) {
-        return { meldung: MELDUNG.KEIN_FORMULAR };
-      }
-      if (kennung.form !== formular || passwort.form !== formular || knopf.form !== formular) return { meldung: MELDUNG.FORMULAR_FREMD };
-      if (!zieltAufAnmeldedienst(formularAngabe(formular, 'action'))) return { meldung: MELDUNG.FORMULAR_FREMD };
-      if (knopf.hasAttribute('formaction') && !zieltAufAnmeldedienst(knopf.getAttribute('formaction'))) return { meldung: MELDUNG.FORMULAR_FREMD };
-      if (formularAngabe(formular, 'method') !== 'post') return { meldung: MELDUNG.FORMULAR_FREMD };
-      if (knopf.hasAttribute('formmethod') && String(knopf.getAttribute('formmethod')).toLowerCase() !== 'post') return { meldung: MELDUNG.FORMULAR_FREMD };
-      var fehler = Array.prototype.slice.call(document.querySelectorAll(SELEKTOREN.fehler))
-        .map(function (e) { return (e.innerText || e.textContent || '').trim(); })
-        .filter(Boolean)[0];
-      if (fehler) return { meldung: MELDUNG.FEHLER_ANGEZEIGT };
-      if (formular.hasAttribute(MERKER)) return { meldung: MELDUNG.SCHON_ABGESCHICKT };
-      if (knopf.disabled) return { meldung: MELDUNG.KNOPF_GESPERRT };
-      return { formular: formular, kennung: kennung, passwort: passwort, knopf: knopf };
-    };
-    var base64ZuBytes = function (b64) {
-      var bin = atob(b64);
-      var out = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-      return out;
-    };
-    var base64UrlZuBytes = function (text) {
-      if (typeof text !== 'string' || !/^[A-Za-z0-9_-]*$/.test(text)) throw new Error('kein base64url');
-      return base64ZuBytes(text.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((text.length + 3) % 4));
-    };
-    var gescannterText = function () {
-      var roh = String(KARTE_BASE64).replace(/\s+/g, '');
-      if (roh === '') return { meldung: MELDUNG.KEIN_CODE };
-      if (!/^[A-Za-z0-9+\/]+={0,2}$/.test(roh)) return { meldung: MELDUNG.EINRICHTUNG };
-      var bytes;
-      try { bytes = base64ZuBytes(roh); } catch (e) { return { meldung: MELDUNG.EINRICHTUNG }; }
-      return { text: new TextDecoder('utf-8').decode(bytes) };
-    };
-    var entschluesseln = async function (gescannt) {
-      var text = String(gescannt).trim();
-      if (text.slice(0, PREFIX.length).toUpperCase() !== PREFIX) return { meldung: MELDUNG.KEINE_KARTE };
-      var roh;
-      try { roh = base64UrlZuBytes(String(SCHLUESSEL).trim()); } catch (e) { roh = null; }
-      if (!roh || roh.length !== KEY_BYTES) return { meldung: MELDUNG.SCHLUESSEL_UNGUELTIG };
-      var bytes;
-      try { bytes = base64UrlZuBytes(text.slice(PREFIX.length)); } catch (e) { bytes = null; }
-      if (!bytes || bytes.length < ID_BYTES + NONCE_BYTES + TAG_BYTES + 1) return { meldung: MELDUNG.BESCHAEDIGT };
-      var subtle = window.crypto && window.crypto.subtle;
-      if (!subtle) return { meldung: MELDUNG.KEIN_WEBCRYPTO };
-      var id = new Uint8Array(await subtle.digest('SHA-256', roh)).slice(0, ID_BYTES);
-      if (bytes[0] !== id[0] || bytes[1] !== id[1]) return { meldung: MELDUNG.ANDERER_SCHLUESSEL };
-      var nonce = bytes.slice(ID_BYTES, ID_BYTES + NONCE_BYTES);
-      var chiffrat = bytes.slice(ID_BYTES + NONCE_BYTES);
-      var klar;
-      try {
-        var aes = await subtle.importKey('raw', roh, { name: 'AES-GCM' }, false, ['decrypt']);
-        klar = await subtle.decrypt({ name: 'AES-GCM', iv: nonce, additionalData: AAD }, aes, chiffrat);
-      } catch (e) {
-        return { meldung: MELDUNG.BESCHAEDIGT };
-      }
-      var daten;
-      try { daten = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(klar)); } catch (e) { daten = null; }
-      if (!daten || typeof daten.u !== 'string' || typeof daten.p !== 'string' || !daten.u || !daten.p) {
-        return { meldung: MELDUNG.INHALT_UNGUELTIG };
-      }
-      return { u: daten.u, p: daten.p };
-    };
-    var setze = function (feld, wert) {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(feld, wert);
-      feld.dispatchEvent(new Event('input', { bubbles: true }));
-      feld.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-    var ablauf = async function () {
-      var seite = pruefeSeite();
-      if (seite.meldung) return seite.meldung;
-      var scan = gescannterText();
-      if (scan.meldung) return scan.meldung;
-      var karte = await entschluesseln(scan.text);
-      if (karte.meldung) return karte.meldung;
-      seite = pruefeSeite();
-      if (seite.meldung) return seite.meldung;
-      seite.formular.setAttribute(MERKER, 'abgeschickt');
-      setze(seite.kennung, karte.u);
-      setze(seite.passwort, karte.p);
-      seite.knopf.click();
-      return OK;
-    };
-    ablauf().then(melde, meldeUnerwartet);
-  } catch (fehler) {
-    meldeUnerwartet(fehler);
-  }
-})();
-```
-<!-- SKRIPT-ENDE -->

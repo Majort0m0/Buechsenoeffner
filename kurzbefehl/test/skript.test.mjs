@@ -5,12 +5,14 @@
 
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { crc32, deflateSync } from 'node:zlib';
 import { chromium, webkit } from 'playwright';
 
 import { PREFIX, neuerSchluessel, schluesselKennung, verschluesseln, toBase64Url, fromBase64Url } from '../../shared/bycs-karte.js';
 import { anmeldeSkript } from '../../shared/login-fill.js';
-import { MARKE_KARTE, MARKE_SCHLUESSEL, ladeVorlage, setzeKarteEin } from '../lib/skript.mjs';
-import { ACTION_OK, FIXTURE, KOPFZEILEN_DER_ANMELDESEITE, LOGIN_URL, base64WieKurzbefehle, fertigesSkript, leseMeldungen, oeffneSeite, schluesselMitKennung, skriptNachScan, vorlageMitSchluessel } from './hilfen.mjs';
+import { MARKE_KARTE, MARKE_SCHLUESSEL, setzeKarteEin } from '../lib/skript.mjs';
+import { oeffneFotolabor } from './fotolabor.mjs';
+import { ACTION_OK, FIXTURE, KOPFZEILEN_DER_ANMELDESEITE, LOGIN_URL, base64WieKurzbefehle, fertigesSkript, leseMeldungen, oeffneSeite, schluesselMitKennung, skriptNachFoto, vorlageMitSchluessel, vorlageOhneSchluessel } from './hilfen.mjs';
 
 const MELDUNG = leseMeldungen();
 const SCHLUESSEL = neuerSchluessel();
@@ -32,22 +34,47 @@ function pruefeKeineGeheimnisse(texte, wo) {
   }
 }
 
+/** Ein einfarbiges PNG beliebiger Größe – als Datei winzig, als Bild riesig. */
+function einfarbigesPng(breite, hoehe) {
+  const block = (art, daten) => {
+    const inhalt = Buffer.concat([Buffer.from(art, 'latin1'), daten]);
+    const laenge = Buffer.alloc(4); laenge.writeUInt32BE(daten.length);
+    const summe = Buffer.alloc(4); summe.writeUInt32BE(crc32(inhalt));
+    return Buffer.concat([laenge, inhalt, summe]);
+  };
+  const kopf = Buffer.alloc(13);
+  kopf.writeUInt32BE(breite, 0); kopf.writeUInt32BE(hoehe, 4);
+  kopf[8] = 8; // 8 Bit je Bildpunkt, Graustufen
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), block('IHDR', kopf), block('IDAT', deflateSync(Buffer.alloc((breite + 1) * hoehe))), block('IEND', Buffer.alloc(0))]);
+}
+
 for (const [name, engine] of [['WebKit (wie Safari)', webkit], ['Chromium', chromium]]) {
   describe(name, () => {
     let browser;
-    before(async () => { browser = await engine.launch(); });
-    after(async () => { await browser?.close(); });
+    let labor;
+    before(async () => { browser = await engine.launch(); labor = await oeffneFotolabor(browser); });
+    after(async () => { await labor?.schliesse(); await browser?.close(); });
 
-    // Ein vollständiger Lauf: Seite öffnen, Karte „scannen“, Skript wie in Kurzbefehle ausführen.
-    const lauf = async ({ gescannt, skript = SKRIPT, url = LOGIN_URL, seite = {}, umbruch = 'None', fertigesSkriptText = null }) => {
+    /** Foto einer Karte, auf der `text` als QR-Code steht. */
+    const fotoVon = (text, szene) => labor.foto(text, szene);
+
+    // Ein vollständiger Lauf: Seite öffnen, Karte mit dem Inhalt `gescannt` fotografieren (oder ein fertiges
+    // Foto nehmen), Skript wie in Kurzbefehle ausführen.
+    const lauf = async ({ gescannt, foto = null, szene = {}, skript = SKRIPT, url = LOGIN_URL, seite = {}, umbruch = 'None', fertigesSkriptText = null }) => {
+      const bild = fertigesSkriptText === null ? foto ?? await fotoVon(gescannt, szene) : null;
       const s = await oeffneSeite(browser, url, seite);
       try {
-        const erg = await s.fuehreAus(fertigesSkriptText ?? skriptNachScan(skript, gescannt, umbruch));
+        const erg = await s.fuehreAus(fertigesSkriptText ?? skriptNachFoto(skript, bild, umbruch));
         const feld = async (wahl) => s.page.inputValue(wahl, { timeout: 500 }).catch(() => null);
         const felder = s.gesendet.length ? null : { kennung: await feld('#input-username'), passwort: await feld('#input-password') };
         pruefeKeineGeheimnisse(erg.texte, 'Die Rückmeldung');
         assert.equal(erg.seiten.length, erg.aufrufe, 'zu jeder Rückmeldung gehört ein Abbild der Seite');
         pruefeKeineGeheimnisse(erg.seiten.map((seite) => JSON.stringify(seite)), 'Was die Kurzbefehle-App von der Seite mitnimmt');
+        // Auch das Foto bleibt nirgends in der Seite zurück (geprüft an einem Stück aus der Mitte).
+        if (bild && bild.length > 1000) {
+          const stueck = base64WieKurzbefehle(bild).slice(Math.floor(bild.length * 0.6), Math.floor(bild.length * 0.6) + 60);
+          assert.ok(!JSON.stringify(erg.seiten).includes(stueck), 'das Foto steht nicht in der Seite');
+        }
         pruefeKeineGeheimnisse(erg.ausnahmen, 'Die Ausnahme');
         pruefeKeineGeheimnisse(s.konsole, 'Die Konsole');
         pruefeKeineGeheimnisse(s.fremdeAnfragen, 'Eine Netzwerkanfrage');
@@ -106,7 +133,7 @@ for (const [name, engine] of [['WebKit (wie Safari)', webkit], ['Chromium', chro
         assert.match(verstoss, /^frame-src/, 'die Content-Security-Policy ist im Test wirksam');
         // Trotzdem läuft das Skript so, wie Kurzbefehle es startet (als Rumpf einer neuen Funktion).
         const karte = await verschluesseln({ u: KENNUNG, p: PASSWORT }, SCHLUESSEL);
-        const erg = await s.fuehreAus(skriptNachScan(SKRIPT, karte));
+        const erg = await s.fuehreAus(skriptNachFoto(SKRIPT, await fotoVon(karte)));
         assert.deepEqual(erg.ausnahmen, []);
         assert.deepEqual(erg.texte, ['OK']);
         assert.equal(s.gesendet.length, 1);
@@ -117,7 +144,7 @@ for (const [name, engine] of [['WebKit (wie Safari)', webkit], ['Chromium', chro
       }
     });
 
-    test('Zeilenumbrüche im Base64-Text und Leerraum um den Scan stören nicht', async () => {
+    test('Zeilenumbrüche im Base64-Text und Leerraum im QR-Code stören nicht', async () => {
       const karte = await verschluesseln({ u: 'lange.kennung.mit.vielen.zeichen', p: 'EinLangesPasswort-0123456789-äöü-ÄÖÜ-ß' }, SCHLUESSEL);
       merke('lange.kennung.mit.vielen.zeichen', 'EinLangesPasswort-0123456789-äöü-ÄÖÜ-ß');
       for (const [gescannt, umbruch] of [[karte, 'Every 76 Characters'], [karte, 'Every 64 Characters'], [`  ${karte}\n`, 'None'], [`\r\n${karte}\t`, 'Every 76 Characters']]) {
@@ -183,7 +210,7 @@ for (const [name, engine] of [['WebKit (wie Safari)', webkit], ['Chromium', chro
         gekippt(bytes.length - 3),             // ein Bit in der Prüfsumme
         gekippt(5),                            // ein Bit im Zufallswert
         gekippt(20),                           // ein Bit im verschlüsselten Teil
-        karte.slice(0, -6),                    // abgeschnittener Scan
+        karte.slice(0, -6),                    // abgeschnittener Inhalt
         PREFIX + 'AAAA',                       // viel zu kurz
         PREFIX,                                // nur der Vorspann
         `${karte}!`,                           // fremdes Zeichen angehängt
@@ -209,9 +236,67 @@ for (const [name, engine] of [['WebKit (wie Safari)', webkit], ['Chromium', chro
       }
     });
 
-    test('leerer Scan: Hinweis, dass kein Code erkannt wurde', async () => {
-      nichtsPassiert(await lauf({ gescannt: '' }), MELDUNG.KEIN_CODE);
-      nichtsPassiert(await lauf({ fertigesSkriptText: setzeKarteEin(SKRIPT, ' \r\n ') }), MELDUNG.KEIN_CODE);
+    test('kein Code auf dem Foto: Hinweis, es näher zu versuchen – nichts wird abgeschickt', async () => {
+      nichtsPassiert(await lauf({ gescannt: null }), MELDUNG.KEIN_CODE);                       // Karte ohne QR-Code
+      const karte = await verschluesseln({ u: KENNUNG, p: PASSWORT }, SCHLUESSEL);
+      nichtsPassiert(await lauf({ gescannt: karte, szene: { karte: 70 } }), MELDUNG.KEIN_CODE); // viel zu weit weg
+      nichtsPassiert(await lauf({ gescannt: karte, szene: { x: 0.1 } }), MELDUNG.KEIN_CODE);    // Code halb außerhalb des Bildes
+      assert.match(MELDUNG.KEIN_CODE, /näher/);
+    });
+
+    test('so fotografieren Kinder: klein, schräg, gespiegelt, unscharf, am Rand, im Schatten, hochkant – die Karte wird erkannt', async () => {
+      const karte = await verschluesseln({ u: KENNUNG, p: PASSWORT }, SCHLUESSEL);
+      for (const [was, szene] of [
+        ['klein (Karte weit weg)', { karte: 260 }],
+        ['klein und am Rand', { karte: 420, x: 0.2, y: 0.25 }],
+        ['schräg gehalten', { karte: 460, winkel: 40 }],
+        ['kopfüber', { winkel: 180 }],
+        ['gespiegelt (Frontkamera)', { gespiegelt: true }],
+        ['gespiegelt, schräg und klein', { gespiegelt: true, karte: 380, winkel: -25 }],
+        ['ganz nah und unscharf', { karte: 1100, unschaerfe: 4 }],
+        ['etwas verwackelt', { unschaerfe: 3 }],
+        ['schlechtes Licht', { schatten: 0.55, rauschen: 18 }],
+        ['hochkant gehaltenes iPad', { breite: 1200, hoehe: 1600 }],
+        ['unverkleinert (12 Megapixel)', { breite: 4032, hoehe: 3024, karte: 1400 }],
+      ]) {
+        const erg = await lauf({ gescannt: karte, szene });
+        assert.equal(erg.meldung, 'OK', was);
+        assert.equal(erg.gesendet.length, 1, was);
+        assert.equal(new URLSearchParams(erg.gesendet[0].body).get('password'), PASSWORT, was);
+      }
+    });
+
+    test('zwei Codes auf einem Foto: genommen wird die ByCS-Karte in der Bildmitte, nicht das Plakat im Hintergrund', async () => {
+      const karte = await verschluesseln({ u: KENNUNG, p: PASSWORT }, SCHLUESSEL);
+      for (const szene of [{ karte: 560 }, { karte: 400, gespiegelt: true }]) {
+        const erg = await lauf({ foto: await fotoVon(karte, { ...szene, plakat: 'https://example.org/schulfest' }) });
+        assert.equal(erg.meldung, 'OK');
+        assert.equal(erg.gesendet.length, 1);
+      }
+      // Gegenprobe: Das Plakat allein ist lesbar – es ergibt die Meldung für fremde Codes.
+      nichtsPassiert(await lauf({ foto: await fotoVon(null, { plakat: 'https://example.org/schulfest' }) }), MELDUNG.KEINE_KARTE);
+    });
+
+    test('kaputtes, leeres oder riesiges Bild: verständliche Meldung, nichts wird abgeschickt', async () => {
+      const gutesFoto = await fotoVon(await verschluesseln({ u: KENNUNG, p: PASSWORT }, SCHLUESSEL));
+      nichtsPassiert(await lauf({ foto: Buffer.alloc(0) }), MELDUNG.FOTO_UNLESBAR);
+      nichtsPassiert(await lauf({ fertigesSkriptText: setzeKarteEin(SKRIPT, ' \r\n ') }), MELDUNG.FOTO_UNLESBAR);
+      nichtsPassiert(await lauf({ foto: Buffer.from('das ist kein Bild') }), MELDUNG.FOTO_UNLESBAR);
+      nichtsPassiert(await lauf({ foto: gutesFoto.subarray(0, 60) }), MELDUNG.FOTO_UNLESBAR);
+      nichtsPassiert(await lauf({ foto: gutesFoto.subarray(200) }), MELDUNG.FOTO_UNLESBAR);
+      // zu viele Zeichen (mehr als 12 MB Base64) …
+      nichtsPassiert(await lauf({ foto: Buffer.concat([gutesFoto, Buffer.alloc(9.5 * 1024 * 1024)]) }), MELDUNG.FOTO_ZU_GROSS);
+      // … und eine kleine Datei, die ein Bild mit 54 Megapixeln enthält
+      nichtsPassiert(await lauf({ foto: einfarbigesPng(9000, 6000) }), MELDUNG.FOTO_ZU_GROSS);
+    });
+
+    test('das Foto wird auch gelesen, wenn die Seite Bilder, Verbindungen und Hilfsprogramme verbietet', async () => {
+      const karte = await verschluesseln({ u: KENNUNG, p: PASSWORT }, SCHLUESSEL);
+      // Viel strenger als die echte Seite: erlaubt ist nur, was der Test zum Starten des Skripts braucht.
+      const streng = { 'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-eval'; img-src 'none'; connect-src 'none'; worker-src 'none'" };
+      const erg = await lauf({ gescannt: karte, seite: { kopfzeilen: streng } });
+      assert.equal(erg.meldung, 'OK');
+      assert.equal(erg.gesendet.length, 1);
     });
 
     test('Vorspann klein geschrieben (falls ein Gerät ihn wie eine Internetadresse behandelt): Karte gilt trotzdem', async () => {
@@ -353,7 +438,7 @@ for (const [name, engine] of [['WebKit (wie Safari)', webkit], ['Chromium', chro
             window.__abgeschickt.push(new URLSearchParams(new FormData(ereignis.target, ereignis.submitter)).toString());
           });
         });
-        const skript = skriptNachScan(SKRIPT, karte);
+        const skript = skriptNachFoto(SKRIPT, await fotoVon(karte));
         const erster = await s.fuehreAus(skript);
         assert.deepEqual(erster.texte, ['OK']);
         // Die Felder sind jetzt ausgefüllt – trotzdem stehen die Zugangsdaten nicht in dem, was die
@@ -381,14 +466,17 @@ for (const [name, engine] of [['WebKit (wie Safari)', webkit], ['Chromium', chro
       // Die Variable wurde nicht eingesetzt – die Marke steht noch da.
       assert.ok(SKRIPT.includes(MARKE_KARTE));
       nichtsPassiert(await lauf({ fertigesSkriptText: SKRIPT }), MELDUNG.EINRICHTUNG);
-      // Statt „Base64-Codiert“ wurde der gescannte Text selbst eingesetzt.
+      // Statt „Base64-Codiert“ wurde das Foto selbst eingesetzt – als Text wird daraus höchstens sein Dateiname.
+      nichtsPassiert(await lauf({ fertigesSkriptText: setzeKarteEin(SKRIPT, 'IMG_0001.jpeg') }), MELDUNG.EINRICHTUNG);
+      // Statt des Fotos steht der Inhalt einer Karte da (alter Kurzbefehl mit Scanner, neues Skript).
       nichtsPassiert(await lauf({ fertigesSkriptText: setzeKarteEin(SKRIPT, karte) }), MELDUNG.EINRICHTUNG);
+      nichtsPassiert(await lauf({ fertigesSkriptText: setzeKarteEin(SKRIPT, base64WieKurzbefehle(karte)) }), MELDUNG.FOTO_UNLESBAR);
       // Der Schlüssel wurde nicht eingesetzt.
-      const ohneSchluessel = ladeVorlage();
+      const ohneSchluessel = vorlageOhneSchluessel();
       assert.ok(ohneSchluessel.includes(MARKE_SCHLUESSEL));
       nichtsPassiert(await lauf({ gescannt: karte, skript: ohneSchluessel }), MELDUNG.SCHLUESSEL_UNGUELTIG);
-      // Doppelt codiert (zwei Mal „Base64-Codieren“ hintereinander) ergibt keine Karte.
-      nichtsPassiert(await lauf({ gescannt: base64WieKurzbefehle(karte) }), MELDUNG.KEINE_KARTE);
+      // Doppelt codiert (zwei Mal „Base64-Codieren“ hintereinander) ergibt kein Bild.
+      nichtsPassiert(await lauf({ foto: Buffer.from(base64WieKurzbefehle(await fotoVon(karte))) }), MELDUNG.FOTO_UNLESBAR);
     });
 
     test('Karte mit ungültigem Inhalt: verständliche Meldung', async () => {
@@ -419,7 +507,7 @@ for (const [name, engine] of [['WebKit (wie Safari)', webkit], ['Chromium', chro
       const karte = await verschluesseln({ u: KENNUNG, p: PASSWORT }, SCHLUESSEL);
       const s = await oeffneSeite(browser, 'https://example.org/');
       try {
-        const fehler = await s.page.evaluate((quelle) => { try { new Function(quelle)(); return null; } catch (e) { return String(e); } }, skriptNachScan(SKRIPT, karte));
+        const fehler = await s.page.evaluate((quelle) => { try { new Function(quelle)(); return null; } catch (e) { return String(e); } }, skriptNachFoto(SKRIPT, await fotoVon(karte)));
         assert.equal(fehler, null);
         assert.equal(s.gesendet.length, 0);
       } finally {

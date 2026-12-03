@@ -9,7 +9,7 @@ Anmeldung an der **ByCS-Lernplattform mit einer gedruckten QR-Karte**: Statt Ken
 | Ordner | Wofür | Läuft auf |
 |---|---|---|
 | [`karten/`](karten/README.md) | **Kartengenerator:** Schul-Schlüssel anlegen, einzelne Karten oder ganze Klassen aus einer CSV-Liste drucken (Visitenkartengröße 85 × 55 mm, 10 Karten pro A4-Seite), Karten mit der Kamera prüfen; Bildzeichen zuteilen und die verschlüsselte PC-Liste für Computer ohne Webcam erzeugen. **Direkt im Browser:** [majort0m0.github.io/Buechsenoeffner](https://majort0m0.github.io/Buechsenoeffner/). Auch als **Einzeldatei ohne Installation**: [`karten/einzeldatei/ByCS-Kartengenerator.html`](karten/einzeldatei/ByCS-Kartengenerator.html) per Doppelklick öffnen | jedem aktuellen Browser |
-| [`kurzbefehl/`](kurzbefehl/ANLEITUNG.md) | **iPad:** Kurzbefehl im Teilen-Menü von Safari – Lernplattform öffnen, Karte scannen, angemeldet | iPad mit der App „Kurzbefehle“ |
+| [`kurzbefehl/`](kurzbefehl/ANLEITUNG.md) | **iPad:** Kurzbefehl im Teilen-Menü von Safari – Lernplattform öffnen, Karte fotografieren (Rück- oder Frontkamera), angemeldet | iPad mit der App „Kurzbefehle“ |
 | [`desktop/`](desktop/README.md) | **Programm für Mac und Windows:** Karte vor die Webcam halten, ein angemeldetes ByCS-Fenster öffnet sich. Ohne Webcam: Klasse, Namen und Bildzeichen antippen | macOS ab 13, Windows 10/11 |
 | [`lesezeichen/`](lesezeichen/BEWERTUNG.md) | Prüfung, ob die Anmeldung am Computer auch **ohne Installation** über ein Browser-Lesezeichen geht – mit Bewertung | Browser am Computer |
 | `login-test.mjs` | Der erste Test: Anmeldung per Knopfdruck mit einem Testzugang (`Login testen.command`) | Mac mit Node.js |
@@ -50,17 +50,17 @@ Die Programme sind nicht signiert: Beim ersten Start warnen macOS und Windows. W
 
 **Geprüft am 2. und 3. Dezember 2026**
 
-- Echte Anmeldungen am ByCS-Server mit einem Testzugang: per Knopfdruck (Portal und Lernplattform), über den gemeinsamen Kern (Karte verschlüsseln → entschlüsseln → Anmeldeseite ausfüllen) in der Safari-Engine, mit dem Skript des iPad-Kurzbefehls in der Safari-Engine (Kursübersicht nach 2,5 Sekunden), mit dem Desktop-Programm am Mac (Lernplattform nach 1,9 Sekunden, danach abgemeldet) und mit **Bildzeichen** über das Desktop-Programm – der ganze Weg von der Klassenliste über Kartengenerator und PC-Liste bis zum Antippen von Name und Bild (Lernplattform nach 2,9 Sekunden). Jedes Mal genau ein Anmeldeversuch.
-- Automatische Tests in allen Teilen, ohne den echten Server: 689 bestanden, 0 fehlgeschlagen, 2 übersprungen (das echte Signieren bei Apple läuft nur auf Wunsch; ein Lesezeichen-Test braucht einen im Browser eingebauten QR-Leser, den die Safari-Technik nicht hat). Im Einzelnen: Hauptordner 42, Kartengenerator 231, Kurzbefehl 153, Desktop-Programm 197 (davon 26 an den fertig gebauten Mac- und Windows-Programmen und ihren DMG-Dateien), Lesezeichen 66.
+- Echte Anmeldungen am ByCS-Server mit einem Testzugang: per Knopfdruck (Portal und Lernplattform), über den gemeinsamen Kern (Karte verschlüsseln → entschlüsseln → Anmeldeseite ausfüllen) in der Safari-Engine, mit dem Skript des iPad-Kurzbefehls in der Safari-Engine (aus einem nachgestellten Foto der Karte, Kursübersicht nach 2,5 Sekunden), mit dem Desktop-Programm am Mac (Lernplattform nach 1,9 Sekunden, danach abgemeldet) und mit **Bildzeichen** über das Desktop-Programm – der ganze Weg von der Klassenliste über Kartengenerator und PC-Liste bis zum Antippen von Name und Bild (Lernplattform nach 2,9 Sekunden). Jedes Mal genau ein Anmeldeversuch.
+- Automatische Tests in allen Teilen, ohne den echten Server: 699 bestanden, 0 fehlgeschlagen, 2 übersprungen (das echte Signieren bei Apple läuft nur auf Wunsch; ein Lesezeichen-Test braucht einen im Browser eingebauten QR-Leser, den die Safari-Technik nicht hat). Im Einzelnen: Hauptordner 42, Kartengenerator 231, Kurzbefehl 163, Desktop-Programm 197 (davon 26 an den fertig gebauten Mac- und Windows-Programmen und ihren DMG-Dateien), Lesezeichen 66.
 - Signieren des Kurzbefehls bei Apple mit einem Wegwerf-Schlüssel, auch mit dem Projekt auf einem zweiten Laufwerk.
 
 **Noch nicht geprüft** – bitte selbst ausprobieren:
 
-- ein echtes iPad: vor allem, ob sich die Kamera öffnet, wenn der Kurzbefehl aus dem Teilen-Menü von Safari gestartet wird;
+- die neue Fassung des iPad-Kurzbefehls (mit Foto und Kamerawechsel, Start vom Home-Bildschirm) auf einem echten iPad. Die vorige Fassung mit Scanner lief dort;
 - ein echter Windows-PC und ein Mac mit Intel-Chip;
 - eine echte Webcam mit einer gedruckten Karte und ein Ausdruck auf Papier (Maße);
 - eine mit dem Kartengenerator gespeicherte CSV in echtem Excel oder Numbers;
-- das Aussehen des Fensters der DMG-Datei.
+- das Aussehen des neu angeordneten DMG-Fensters (die Positionen der Symbole sind per Test geprüft).
 
 ## Für Technikinteressierte
 

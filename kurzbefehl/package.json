@@ -7,7 +7,13 @@
   "scripts": {
     "bauen": "node build-kurzbefehl.mjs",
     "anleitung": "node lib/anleitung-skript.mjs",
+    "qr-leser": "node lib/erzeuge-qr-leser.mjs",
     "paket": "node lib/paket.mjs",
     "test": "node --test --test-timeout=180000 \"test/*.test.mjs\""
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "jsqr": "1.4.0",
+    "qrcode-generator": "2.0.4"
   }
 }
