@@ -1,32 +1,22 @@
 // ByCS-Anmeldung mit QR-Karte – Skript für die Kurzbefehle-Aktion „JavaScript auf Webseite ausführen“.
 //
 // So arbeitet der Kurzbefehl auf dem iPad:
-//   1. „Foto aufnehmen“ öffnet die Kamera (Rückkamera vorgewählt, in der Vorschau lässt sich zur
-//      Frontkamera wechseln). Das Kind fotografiert seine Karte.
-//   2. „Bildgröße ändern“ verkleinert das Foto (längste Kante 1600 Pixel), „Bild konvertieren“ macht
-//      daraus ein JPEG ohne Metadaten (also ohne Ortsangaben).
-//   3. „Base64-Codieren“ wandelt die Bilddatei in Text um. Das Ergebnis besteht nur noch aus
-//      Buchstaben, Ziffern und den Zeichen + / = (eventuell mit Zeilenumbrüchen).
-//   4. Dieses Skript läuft in der geöffneten Safari-Seite. Der Kurzbefehl setzt das Ergebnis aus
-//      Schritt 3 unten zwischen die beiden schrägen Anführungszeichen (an die Stelle der Marke für
-//      die Karte). Das Skript macht daraus wieder das Bild, sucht darauf den QR-Code (mit dem
-//      eingebauten QR-Leser jsQR), entschlüsselt die Karte, trägt Kennung und Passwort ein und
-//      drückt genau einmal auf „Login“.
+//   1. „QR- oder Barcode scannen“ liest die Karte.
+//   2. „Base64-Codieren“ wandelt den gescannten Text um. Das Ergebnis besteht nur noch aus Buchstaben,
+//      Ziffern und den Zeichen + / = (eventuell mit Zeilenumbrüchen).
+//   3. Dieses Skript läuft in der geöffneten Safari-Seite. Der Kurzbefehl setzt das Ergebnis aus
+//      Schritt 2 unten zwischen die beiden schrägen Anführungszeichen (an die Stelle der Marke für
+//      die Karte). Das Skript entschlüsselt die Karte, trägt Kennung und Passwort ein und drückt
+//      genau einmal auf „Login“.
 //
 // Warum der Umweg über Base64? Kurzbefehle fügt den Inhalt einer Variable wortwörtlich in dieses
-// Skript ein. Base64-Text enthält keines der Zeichen, mit denen man aus den schrägen
-// Anführungszeichen „ausbrechen“ könnte – was auch immer in der Bilddatei steht. Der Inhalt des
-// QR-Codes selbst wird nie in den Text des Skripts eingesetzt: Das Skript liest ihn erst zur
-// Laufzeit aus dem Bild und behandelt ihn nur als Daten.
-//
-// Das Foto lesen geht ohne Netz und unabhängig von den Regeln der Seite (Content-Security-Policy):
-// Base64 -> Bytes -> Blob -> createImageBitmap -> Zeichenfläche (canvas) -> Bildpunkte -> jsQR.
-// Es wird kein <img> mit einer data:- oder blob:-Adresse gebaut und nichts nachgeladen. Das Foto wird
-// nirgends gespeichert und nach dem Lesen verworfen.
+// Skript ein. Ein böswillig gestalteter QR-Code könnte sonst eigenen Programmcode einschleusen.
+// Base64-Text enthält keines der Zeichen, mit denen man aus den schrägen Anführungszeichen
+// „ausbrechen“ könnte – deshalb darf an dieser Stelle NIE der gescannte Text selbst eingesetzt werden.
 //
 // Feste Regeln (dieselben wie in shared/login-fill.js und shared/bycs-karte.js):
 //   - Gearbeitet wird nur auf https://auth.bycs.de. Auf jeder anderen Seite hört das Skript sofort
-//     auf – noch bevor es das Foto, die Karte oder den Schul-Schlüssel anfasst.
+//     auf – noch bevor es die Karte oder den Schul-Schlüssel anfasst.
 //   - Eingetragen wird nur in das bekannte Anmeldeformular, und nur wenn es mit POST zum Anmeldedienst
 //     führt – auch wenn die Seite eine eigene Basis-Adresse (<base>) setzt oder der Knopf ein eigenes
 //     Ziel oder eine eigene Methode vorgibt. Felder und Knopf müssen zu genau diesem Formular gehören.
@@ -36,36 +26,20 @@
 //   - Am Ende wird immer completion(...) aufgerufen: mit "OK" oder mit einem kurzen deutschen Satz.
 //     Kennung, Passwort und Schul-Schlüssel stehen nie in dieser Meldung.
 //
-// Diese Datei ist die lesbare Vorlage. build-kurzbefehl.mjs setzt den Schul-Schlüssel und den
-// QR-Leser (lib/qr-leser.js) ein und baut daraus den fertigen Kurzbefehl. Das fertige Skript enthält
-// den Schul-Schlüssel – bitte wie einen Schlüssel behandeln und nicht weitergeben.
+// Diese Datei ist die lesbare Vorlage. build-kurzbefehl.mjs setzt den Schul-Schlüssel ein und baut
+// daraus den fertigen Kurzbefehl. Das fertige Skript enthält den Schul-Schlüssel – bitte wie einen
+// Schlüssel behandeln und nicht weitergeben.
 (function () {
   'use strict';
 
   // Stelle für die Karte: Zwischen den beiden schrägen Anführungszeichen steht im fertigen
-  // Kurzbefehl die Variable „Base64-Codiert“ – das Foto der Karte als Base64-Text.
-  var FOTO_BASE64 = `KARTE_HIER_EINSETZEN`;
+  // Kurzbefehl die Variable „Base64-Codiert“.
+  var KARTE_BASE64 = `KARTE_HIER_EINSETZEN`;
   // Stelle für den Schul-Schlüssel (43 Zeichen aus dem Kartengenerator).
   var SCHLUESSEL = 'SCHUL_SCHLUESSEL_HIER_EINSETZEN';
 
   var OK = 'OK';
   var LOGIN_HOST = 'auth.bycs.de';
-  // Größere Fotos verkleinert das Skript selbst auf diese längste Kante (so groß liefert sie auch der
-  // Kurzbefehl). Noch größere Angaben lehnt es ab, statt das iPad lange rechnen zu lassen.
-  var MAX_KANTE = 1600;
-  var MAX_FOTO_ZEICHEN = 12 * 1024 * 1024;
-  var MAX_PIXEL = 50 * 1000 * 1000;
-  // Der QR-Leser findet denselben Code je nach Bildgröße mal und mal nicht (unscharfe große Codes eher
-  // im verkleinerten Bild, kleine Codes eher in der vergrößerten Bildmitte). Deshalb mehrere Versuche,
-  // die schnellen und treffsicheren zuerst. Aufgehört wird, sobald eine ByCS-Karte gefunden ist.
-  // anteil = Ausschnitt um die Bildmitte, groesse = Vergrößerung dieses Ausschnitts.
-  var VERSUCHE = [
-    { anteil: 1, groesse: 0.5 },
-    { anteil: 0.5, groesse: 2 },
-    { anteil: 1, groesse: 0.75 },
-    { anteil: 1, groesse: 0.3 },
-    { anteil: 1, groesse: 1 }
-  ];
   var MELDUNG = {
     FALSCHE_SEITE: 'Das ist nicht die ByCS-Anmeldeseite. Öffne die Lernplattform in Safari und starte den Kurzbefehl noch einmal. Siehst du schon Kurse? Dann ist schon jemand angemeldet. Sind es nicht deine, melde dich zuerst ab.',
     KEIN_FORMULAR: 'Auf dieser Seite fehlt das Anmeldeformular. Lade die Seite neu und versuche es noch einmal.',
@@ -73,16 +47,13 @@
     FEHLER_ANGEZEIGT: 'Die Seite zeigt schon eine Fehlermeldung. Damit dein Zugang nicht gesperrt wird, wurde nichts abgeschickt. Bitte sag deiner Lehrkraft Bescheid.',
     SCHON_ABGESCHICKT: 'Die Anmeldung wurde gerade schon abgeschickt. Bitte warte einen Moment. Passiert nichts, lade die Seite neu.',
     KNOPF_GESPERRT: 'Der Login-Knopf lässt sich gerade nicht drücken. Lade die Seite neu und versuche es noch einmal.',
-    KEIN_CODE: 'Auf dem Foto war kein Code zu erkennen. Halte die Karte näher an die Kamera und versuche es noch einmal.',
-    FOTO_UNLESBAR: 'Das Foto konnte nicht gelesen werden. Bitte versuche es noch einmal.',
-    FOTO_ZU_GROSS: 'Das Foto ist zu groß für diesen Kurzbefehl. Bitte sag deiner Lehrkraft Bescheid.',
+    KEIN_CODE: 'Es wurde kein QR-Code erkannt. Bitte versuche es noch einmal.',
     KEINE_KARTE: 'Das ist keine ByCS-Anmeldekarte. Bitte halte deine Anmeldekarte vor die Kamera.',
     ANDERER_SCHLUESSEL: 'Diese Karte passt nicht zu diesem iPad: Sie wurde mit einem anderen Schul-Schlüssel erstellt. Bitte sag deiner Lehrkraft Bescheid.',
-    BESCHAEDIGT: 'Die Karte konnte nicht gelesen werden. Bitte fotografiere sie noch einmal. Klappt es wieder nicht, brauchst du eine neue Karte.',
+    BESCHAEDIGT: 'Die Karte konnte nicht gelesen werden. Bitte scanne sie noch einmal. Klappt es wieder nicht, brauchst du eine neue Karte.',
     INHALT_UNGUELTIG: 'Auf der Karte stehen keine gültigen Zugangsdaten. Bitte sag deiner Lehrkraft Bescheid.',
     SCHLUESSEL_UNGUELTIG: 'In diesem Kurzbefehl fehlt der Schul-Schlüssel. Bitte sag deiner Lehrkraft Bescheid.',
-    EINRICHTUNG: 'Der Kurzbefehl ist nicht richtig eingerichtet: Das Foto der Karte kommt nicht im Skript an. Bitte sag deiner Lehrkraft Bescheid.',
-    KEIN_BILDLESER: 'Dieses Gerät kann das Foto auf dieser Seite nicht auswerten. Bitte sag deiner Lehrkraft Bescheid.',
+    EINRICHTUNG: 'Der Kurzbefehl ist nicht richtig eingerichtet: Die gescannte Karte kommt nicht im Skript an. Bitte sag deiner Lehrkraft Bescheid.',
     KEIN_WEBCRYPTO: 'Dieses Gerät kann die Karte auf dieser Seite nicht entschlüsseln. Bitte sag deiner Lehrkraft Bescheid.',
     UNERWARTET: 'Unerwarteter Fehler im Kurzbefehl. Bitte sag deiner Lehrkraft Bescheid.'
   };
@@ -180,76 +151,24 @@
       return base64ZuBytes(text.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((text.length + 3) % 4));
     };
 
-    // Der QR-Leser (jsQR, Apache-Lizenz 2.0). Beim Bau steht an dieser Stelle die Bibliothek aus
-    // lib/qr-leser.js – eine Funktion (Bildpunkte, Breite, Höhe, Einstellungen) -> gefundener Code oder null.
-    var leseQrCode = QR_LESER_HIER_EINSETZEN;
-
-    // Sieht der Inhalt eines QR-Codes nach einer ByCS-Karte aus? Beim Vorspann ist Groß- und
-    // Kleinschreibung egal (falls ein Gerät "BYCS1:" wie den Anfang einer Internetadresse behandelt).
-    var istKarte = function (text) {
-      return text.trim().slice(0, PREFIX.length).toUpperCase() === PREFIX;
-    };
-
-    // 3. Das vom Kurzbefehl eingesetzte Foto (Base64) lesen und darauf den QR-Code suchen.
-    //    Liefert { text } (Inhalt des QR-Codes) oder { meldung }.
-    var leseFoto = async function () {
-      var roh = String(FOTO_BASE64);
-      FOTO_BASE64 = null; // das Foto nicht länger als nötig aufheben
-      roh = roh.replace(/\s+/g, '');
-      if (roh === '') return { meldung: MELDUNG.FOTO_UNLESBAR };
-      if (roh.length > MAX_FOTO_ZEICHEN) return { meldung: MELDUNG.FOTO_ZU_GROSS };
+    // 3. Den vom Kurzbefehl eingesetzten Text (Base64) wieder in den gescannten Text zurückwandeln.
+    //    Liefert { text } oder { meldung }.
+    var gescannterText = function () {
+      var roh = String(KARTE_BASE64).replace(/\s+/g, '');
+      if (roh === '') return { meldung: MELDUNG.KEIN_CODE };
       // Kein Base64? Dann fehlt im Kurzbefehl die Variable oder der Schritt „Base64-Codieren“.
       if (!/^[A-Za-z0-9+\/]+={0,2}$/.test(roh)) return { meldung: MELDUNG.EINRICHTUNG };
       var bytes;
       try { bytes = base64ZuBytes(roh); } catch (e) { return { meldung: MELDUNG.EINRICHTUNG }; }
-      roh = null;
-      if (typeof createImageBitmap !== 'function' || typeof Blob !== 'function') return { meldung: MELDUNG.KEIN_BILDLESER };
-
-      // Das Bild entschlüsseln – ohne <img> und ohne Adresse, also unabhängig von den Regeln der Seite.
-      var bild = null;
-      try { bild = await createImageBitmap(new Blob([bytes])); } catch (e) { bild = null; }
-      bytes = null;
-      if (!bild || !(bild.width > 0) || !(bild.height > 0)) return { meldung: MELDUNG.FOTO_UNLESBAR };
-      var leinwand = null;
-      try {
-        if (bild.width * bild.height > MAX_PIXEL) return { meldung: MELDUNG.FOTO_ZU_GROSS };
-        // Eine Zeichenfläche, die nie in die Seite eingefügt wird.
-        leinwand = document.createElement('canvas');
-        var malen = leinwand.getContext('2d');
-        if (!malen || typeof malen.getImageData !== 'function') return { meldung: MELDUNG.KEIN_BILDLESER };
-        var faktor = Math.min(1, MAX_KANTE / Math.max(bild.width, bild.height));
-        var fremderCode = '';
-        for (var i = 0; i < VERSUCHE.length; i++) {
-          // Ausschnitt um die Bildmitte, vergrößert oder verkleinert auf die Zeichenfläche
-          var ausBreite = bild.width * VERSUCHE[i].anteil;
-          var ausHoehe = bild.height * VERSUCHE[i].anteil;
-          var breite = Math.max(1, Math.round(ausBreite * faktor * VERSUCHE[i].groesse));
-          var hoehe = Math.max(1, Math.round(ausHoehe * faktor * VERSUCHE[i].groesse));
-          leinwand.width = breite;
-          leinwand.height = hoehe;
-          malen.imageSmoothingEnabled = true;
-          malen.imageSmoothingQuality = 'high';
-          malen.drawImage(bild, (bild.width - ausBreite) / 2, (bild.height - ausHoehe) / 2, ausBreite, ausHoehe, 0, 0, breite, hoehe);
-          // Gedruckte Karten sind dunkel auf hell – ein Versuch mit vertauschten Farben ist nicht nötig.
-          // Gespiegelte Codes (Frontkamera) probiert jsQR von selbst.
-          var code = leseQrCode(malen.getImageData(0, 0, breite, hoehe).data, breite, hoehe, { inversionAttempts: 'dontInvert' });
-          var inhalt = code && typeof code.data === 'string' ? code.data : '';
-          if (istKarte(inhalt)) return { text: inhalt };
-          // Ein anderer Code (zum Beispiel ein Plakat im Hintergrund) beendet die Suche nicht. Codes ohne
-          // Inhalt zählen gar nicht: jsQR „findet“ sie manchmal in leeren Flächen.
-          if (fremderCode === '') fremderCode = inhalt;
-        }
-        return fremderCode === '' ? { meldung: MELDUNG.KEIN_CODE } : { text: fremderCode };
-      } finally {
-        if (leinwand) { leinwand.width = 0; leinwand.height = 0; }
-        if (typeof bild.close === 'function') bild.close();
-      }
+      return { text: new TextDecoder('utf-8').decode(bytes) };
     };
 
     // 4. Karte entschlüsseln – Format "BYCS1" wie in shared/bycs-karte.js. Liefert { u, p } oder { meldung }.
-    var entschluesseln = async function (inhalt) {
-      var text = String(inhalt).trim();
-      if (!istKarte(text)) return { meldung: MELDUNG.KEINE_KARTE };
+    var entschluesseln = async function (gescannt) {
+      var text = String(gescannt).trim();
+      // Beim Vorspann ist Groß- und Kleinschreibung egal (falls ein Gerät "BYCS1:" wie den Anfang
+      // einer Internetadresse behandelt und klein schreibt).
+      if (text.slice(0, PREFIX.length).toUpperCase() !== PREFIX) return { meldung: MELDUNG.KEINE_KARTE };
 
       var roh;
       try { roh = base64UrlZuBytes(String(SCHLUESSEL).trim()); } catch (e) { roh = null; }
@@ -295,9 +214,9 @@
       var seite = pruefeSeite();
       if (seite.meldung) return seite.meldung;
 
-      var foto = await leseFoto();
-      if (foto.meldung) return foto.meldung;
-      var karte = await entschluesseln(foto.text);
+      var scan = gescannterText();
+      if (scan.meldung) return scan.meldung;
+      var karte = await entschluesseln(scan.text);
       if (karte.meldung) return karte.meldung;
 
       // 5. Unmittelbar vor dem Eintragen noch einmal prüfen, dann eintragen und genau einmal drücken.

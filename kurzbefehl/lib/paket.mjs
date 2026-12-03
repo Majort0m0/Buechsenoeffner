@@ -28,12 +28,9 @@ export const DATEIEN = Object.freeze([
   'kurzbefehl/bycs-login-kurzbefehl.js',
   'kurzbefehl/lib/kurzbefehl.mjs',
   'kurzbefehl/lib/plist.mjs',
-  'kurzbefehl/lib/qr-leser.js',
-  'kurzbefehl/lib/qr-leser-LIZENZ.txt',
   'kurzbefehl/lib/skript.mjs',
   'kurzbefehl/package.json',
   'kurzbefehl/ANLEITUNG.md',
-  'kurzbefehl/Skript-Vorlage.txt',
   'kurzbefehl/dist/LIESMICH.txt',
   'shared/bycs-karte.js',
 ]);

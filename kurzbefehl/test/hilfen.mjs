@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { fertigesSkript, ladeVorlage, setzeKarteEin, setzeQrLeserEin, MARKE_SCHLUESSEL } from '../lib/skript.mjs';
+import { fertigesSkript, ladeVorlage, setzeKarteEin, MARKE_SCHLUESSEL } from '../lib/skript.mjs';
 
 export const FIXTURE = readFileSync(fileURLToPath(new URL('../../test/fixtures/anmeldeseite.html', import.meta.url)), 'utf8');
 export const LOGIN_URL = 'https://auth.bycs.de/realms/bycs/protocol/openid-connect/auth?client_id=test';
@@ -37,35 +37,27 @@ export async function warteBis(bedingung, zeitMs = 5000) {
 }
 
 /**
- * Base64 so, wie es die Kurzbefehle-Aktion „Base64-Codieren“ liefert. Bei einer Datei (Foto) werden ihre
- * Bytes codiert, bei einem Text dessen UTF-8-Bytes.
- * @param {Uint8Array|string} inhalt
+ * Base64 so, wie es die Kurzbefehle-Aktion „Base64-Codieren“ liefert: der Text als UTF-8, dann Base64.
  * @param {'None'|'Every 64 Characters'|'Every 76 Characters'} umbruch Einstellung „Zeilenumbrüche“ der Aktion
  */
-export function base64WieKurzbefehle(inhalt, umbruch = 'None') {
-  const b64 = (inhalt instanceof Uint8Array ? Buffer.from(inhalt) : Buffer.from(String(inhalt), 'utf8')).toString('base64');
+export function base64WieKurzbefehle(text, umbruch = 'None') {
+  const b64 = Buffer.from(String(text), 'utf8').toString('base64');
   const breite = umbruch === 'Every 64 Characters' ? 64 : umbruch === 'Every 76 Characters' ? 76 : 0;
   if (!breite) return b64;
   return (b64.match(new RegExp(`.{1,${breite}}`, 'g')) ?? []).join('\r\n');
 }
 
 /**
- * Das Skript, wie es am Ende in der Safari-Seite ankommt: Der Kurzbefehl hat das Foto Base64-codiert und
- * wortwörtlich an die Stelle der Karte gesetzt.
- * @param {Uint8Array} foto Bytes der Bilddatei (siehe fotolabor.mjs)
+ * Das Skript, wie es am Ende in der Safari-Seite ankommt: Der Kurzbefehl hat den gescannten Text
+ * Base64-codiert und wortwörtlich an die Stelle der Karte gesetzt.
  */
-export function skriptNachFoto(skript, foto, umbruch = 'None') {
-  return setzeKarteEin(skript, base64WieKurzbefehle(foto, umbruch));
+export function skriptNachScan(skript, gescannt, umbruch = 'None') {
+  return setzeKarteEin(skript, base64WieKurzbefehle(gescannt, umbruch));
 }
 
-/** Die lesbare Vorlage mit eingesetztem QR-Leser, aber ohne Schul-Schlüssel (und ohne die Aufbereitung des Baus). */
-export function vorlageOhneSchluessel() {
-  return setzeQrLeserEin(ladeVorlage());
-}
-
-/** Dieselbe Vorlage mit eingesetztem Schlüssel – zum Vergleich mit dem gebauten Skript. */
+/** Die lesbare Vorlage mit eingesetztem Schlüssel (ohne die Aufbereitung des Baus) – zum Vergleich. */
 export function vorlageMitSchluessel(schluessel) {
-  return vorlageOhneSchluessel().replace(MARKE_SCHLUESSEL, () => schluessel);
+  return ladeVorlage().replace(MARKE_SCHLUESSEL, () => schluessel);
 }
 
 /** Liest die Tabelle der Meldungen (Name -> Text) aus der Vorlage, damit die Tests keine Texte doppelt führen. */
@@ -85,7 +77,7 @@ export { fertigesSkript };
  * und markierter Text der Seite an die Kurzbefehle-App – die Tests prüfen, dass darin keine
  * Zugangsdaten stehen.
  */
-export async function oeffneSeite(browser, url = LOGIN_URL, { action = ACTION_OK, fehler = '', html = null, kopfzeilen: eigeneKopfzeilen = {} } = {}) {
+export async function oeffneSeite(browser, url = LOGIN_URL, { action = ACTION_OK, fehler = '', html = null } = {}) {
   const context = await browser.newContext();
   const page = await context.newPage();
   const gesendet = [];        // abgeschickte Formulare
@@ -111,7 +103,7 @@ export async function oeffneSeite(browser, url = LOGIN_URL, { action = ACTION_OK
       return route.fulfill({
         status: 200,
         contentType: 'text/html; charset=utf-8',
-        headers: { ...KOPFZEILEN_DER_ANMELDESEITE, ...eigeneKopfzeilen },
+        headers: { ...KOPFZEILEN_DER_ANMELDESEITE },
         body: html ?? FIXTURE.replace('__ACTION__', action).replace('<!--FEHLER-->', fehler),
       });
     }
@@ -189,18 +181,16 @@ export function liesPlist(datei) {
 }
 
 const KENNUNG = {
-  KOMMENTAR: 'is.workflow.actions.comment',
-  WENN: 'is.workflow.actions.conditional',
   URL_OEFFNEN: 'is.workflow.actions.openurl',
   MITTEILUNG: 'is.workflow.actions.notification',
   STOPP: 'is.workflow.actions.exit',
-  FOTO: 'is.workflow.actions.takephoto',
-  BILDGROESSE: 'is.workflow.actions.image.resize',
-  KONVERTIEREN: 'is.workflow.actions.image.convert',
+  SCANNEN: 'is.workflow.actions.scanbarcode',
+  TEXT: 'is.workflow.actions.gettext',
   BASE64: 'is.workflow.actions.base64encode',
   JAVASCRIPT: 'is.workflow.actions.runjavascriptonwebpage',
-  TEXT: 'is.workflow.actions.gettext',
+  WENN: 'is.workflow.actions.conditional',
   HINWEIS: 'is.workflow.actions.alert',
+  KOMMENTAR: 'is.workflow.actions.comment',
 };
 
 /** Die Safari-Seite, die der Kurzbefehl aus dem Teilen-Menü bekommt (nur ein Merkzeichen). */
@@ -211,25 +201,16 @@ const SAFARI_SEITE = Symbol('Safari-Seite');
  * Variablen werden dabei WORTWÖRTLICH in Texte eingesetzt, genau wie es die Kurzbefehle-App tut.
  *
  * @param {object} kurzbefehl  Inhalt der Datei (siehe liesPlist)
- * @param {Uint8Array} aufnahme  die Bilddatei, die die Kamera liefert
+ * @param {string} gescannt    was die Kamera gelesen hat
  * @param {(skript: string) => Promise<any>} fuehreJavaScriptAus  führt das Skript „in Safari“ aus und liefert, was es an completion(...) übergibt
- * @param {{umbruch?: string, ausSafari?: boolean, bildwerkzeug?: object}} [optionen]
- *   umbruch      erzwingt eine andere Einstellung für die Zeilenumbrüche von Base64
- *   ausSafari    false = ohne Safari-Seite gestartet (Home-Bildschirm, App Kurzbefehle, Siri)
- *   bildwerkzeug Nachbau von „Bildgröße ändern“ und „Bild konvertieren“ (siehe fotolabor.mjs). Ohne ihn
- *                bleibt die Datei, wie sie ist – so lassen sich auch beliebige Bytes durchreichen.
- * @returns {Promise<{skript: string|null, eingesetzt: string|null, ergebnis: any, hinweise: {titel: string, text: string}[], mitteilungen: {titel: string, text: string}[], geoeffnet: string[], fotos: object[], gestoppt: boolean}>}
+ * @param {{umbruch?: string, ausSafari?: boolean}} [optionen] umbruch erzwingt eine andere Einstellung für die Zeilenumbrüche von Base64;
+ *   ausSafari: false = ohne Safari-Seite gestartet (Home-Bildschirm, App Kurzbefehle, Siri)
+ * @returns {Promise<{skript: string|null, eingesetzt: string|null, ergebnis: any, hinweise: {titel: string, text: string}[], mitteilungen: {titel: string, text: string}[], geoeffnet: string[], gescannt: number, gestoppt: boolean}>}
  */
-export async function spieleKurzbefehl(kurzbefehl, aufnahme, fuehreJavaScriptAus, { umbruch = null, ausSafari = true, bildwerkzeug = null } = {}) {
-  const lauf = { skript: null, eingesetzt: null, ergebnis: undefined, hinweise: [], mitteilungen: [], geoeffnet: [], fotos: [], gestoppt: false };
+export async function spieleKurzbefehl(kurzbefehl, gescannt, fuehreJavaScriptAus, { umbruch = null, ausSafari = true } = {}) {
+  const lauf = { skript: null, eingesetzt: null, ergebnis: undefined, hinweise: [], mitteilungen: [], geoeffnet: [], gescannt: 0, gestoppt: false };
   // „Wenn es keine Eingabe gibt“: Ohne Angabe läuft der Kurzbefehl weiter, mit Angabe hört er hier auf.
-  if (!ausSafari && kurzbefehl.WFWorkflowNoInputBehavior) {
-    if (kurzbefehl.WFWorkflowNoInputBehavior.Name !== 'WFWorkflowNoInputBehaviorShowError') throw new Error('Unerwartetes Verhalten ohne Eingabe.');
-    lauf.hinweise.push({ titel: '', text: kurzbefehl.WFWorkflowNoInputBehavior.Parameters.Error });
-    lauf.gestoppt = true;
-    return lauf;
-  }
-
+  if (!ausSafari && kurzbefehl.WFWorkflowNoInputBehavior) { lauf.gestoppt = true; return lauf; }
   const werte = new Map();
   const wert = (verweis) => {
     if (verweis.Type === 'ExtensionInput') return ausSafari ? SAFARI_SEITE : undefined;
@@ -237,7 +218,6 @@ export async function spieleKurzbefehl(kurzbefehl, aufnahme, fuehreJavaScriptAus
     if (!werte.has(verweis.OutputUUID)) throw new Error(`Variable ${verweis.OutputName} ist an dieser Stelle noch nicht belegt.`);
     return werte.get(verweis.OutputUUID);
   };
-  const alsText = (w) => (w instanceof Uint8Array ? Buffer.from(w).toString('utf8') : String(w));
   // Text mit Variablen: jede Variable wird an ihrer Stelle (ein Platzhalter-Zeichen) wortwörtlich eingesetzt.
   const rendere = (text) => {
     if (typeof text === 'string') return text;
@@ -249,19 +229,14 @@ export async function spieleKurzbefehl(kurzbefehl, aufnahme, fuehreJavaScriptAus
       return { ab: Number(m[1]), laenge: Number(m[2]), verweis };
     }).sort((a, b) => b.ab - a.ab);
     for (const { ab, laenge, verweis } of stellen) {
-      if (string.slice(ab, ab + laenge) !== '￼') throw new Error('An der Stelle einer Variable steht kein Platzhalter-Zeichen.');
-      string = string.slice(0, ab) + alsText(wert(verweis)) + string.slice(ab + laenge);
+      if (string.slice(ab, ab + laenge) !== '\uFFFC') throw new Error('An der Stelle einer Variable steht kein Platzhalter-Zeichen.');
+      string = string.slice(0, ab) + String(wert(verweis)) + string.slice(ab + laenge);
     }
     return string;
   };
   const einzelVariable = (feld) => {
     if (feld.WFSerializationType !== 'WFTextTokenAttachment') throw new Error(`Unerwartete Variablenart: ${feld.WFSerializationType}`);
     return feld.Value;
-  };
-  const bildDaten = (feld) => {
-    const w = wert(einzelVariable(feld));
-    if (!(w instanceof Uint8Array)) throw new Error('Eine Bild-Aktion bekommt kein Bild.');
-    return w;
   };
 
   const aktionen = kurzbefehl.WFWorkflowActions;
@@ -279,23 +254,10 @@ export async function spieleKurzbefehl(kurzbefehl, aufnahme, fuehreJavaScriptAus
       case KENNUNG.STOPP:
         lauf.gestoppt = true;
         return lauf;
-      case KENNUNG.FOTO:
-        // Voreinstellungen der Aktion: Vorschau an, ein Foto, Rückkamera
-        lauf.fotos.push({ kamera: p.WFCameraCaptureDevice ?? 'Back', vorschau: p.WFCameraCaptureShowPreview ?? true, anzahl: p.WFPhotoCount ?? 1 });
-        werte.set(p.UUID, aufnahme);
+      case KENNUNG.SCANNEN:
+        lauf.gescannt++;
+        werte.set(p.UUID, String(gescannt));
         break;
-      case KENNUNG.BILDGROESSE: {
-        if (p.WFImageResizeKey !== 'Longest Edge') throw new Error('„Bildgröße ändern“ steht nicht auf „Längste Kante“.');
-        const bild = bildDaten(p.WFImage);
-        werte.set(p.UUID, bildwerkzeug ? await bildwerkzeug.verkleinere(bild, Number(p.WFImageResizeLength)) : bild);
-        break;
-      }
-      case KENNUNG.KONVERTIEREN: {
-        if (p.WFImageFormat !== 'JPEG') throw new Error('„Bild konvertieren“ steht nicht auf JPEG.');
-        const bild = bildDaten(p.WFInput);
-        werte.set(p.UUID, bildwerkzeug ? await bildwerkzeug.alsJpeg(bild, { qualitaet: p.WFImageCompressionQuality ?? 0.75 }) : bild);
-        break;
-      }
       case KENNUNG.TEXT:
         werte.set(p.UUID, rendere(p.WFTextActionText));
         break;
@@ -307,7 +269,7 @@ export async function spieleKurzbefehl(kurzbefehl, aufnahme, fuehreJavaScriptAus
       case KENNUNG.JAVASCRIPT: {
         if (wert(einzelVariable(p.WFInput)) !== SAFARI_SEITE) throw new Error('Das Skript bekommt nicht die Safari-Seite aus dem Teilen-Menü.');
         const stelle = Object.values(p.WFJavaScript.Value.attachmentsByRange);
-        lauf.eingesetzt = stelle.length === 1 ? alsText(wert(stelle[0])) : null;
+        lauf.eingesetzt = stelle.length === 1 ? String(wert(stelle[0])) : null;
         lauf.skript = rendere(p.WFJavaScript);
         lauf.ergebnis = await fuehreJavaScriptAus(lauf.skript);
         werte.set(p.UUID, lauf.ergebnis);
@@ -317,13 +279,12 @@ export async function spieleKurzbefehl(kurzbefehl, aufnahme, fuehreJavaScriptAus
         if (p.WFControlFlowMode === 2) break; // Ende von „Wenn“
         if (p.WFControlFlowMode !== 0) throw new Error('Unerwarteter Zweig in „Wenn“.');
         if (p.WFInput.Type !== 'Variable') throw new Error('„Wenn“ prüft keine Variable.');
-        const links = wert(einzelVariable(p.WFInput.Variable));
-        const vorhanden = links !== undefined && links !== null && links !== '';
+        const roh = wert(einzelVariable(p.WFInput.Variable));
+        const links = String(roh ?? '');
         let erfuellt;
-        if (p.WFCondition === 5) erfuellt = alsText(links ?? '') !== p.WFConditionalActionString;       // „ist nicht“
-        else if (p.WFCondition === 4) erfuellt = alsText(links ?? '') === p.WFConditionalActionString;  // „ist“
-        else if (p.WFCondition === 100) erfuellt = vorhanden;                                           // „hat einen beliebigen Wert“
-        else if (p.WFCondition === 101) erfuellt = !vorhanden;                                          // „hat keinen Wert“
+        if (p.WFCondition === 5) erfuellt = links !== p.WFConditionalActionString;       // „ist nicht“
+        else if (p.WFCondition === 4) erfuellt = links === p.WFConditionalActionString;  // „ist“
+        else if (p.WFCondition === 101) erfuellt = links === '';                         // „hat keinen Wert“
         else throw new Error(`Unerwartete Bedingung: ${p.WFCondition}`);
         if (!erfuellt) {
           // bis zum zugehörigen „Ende von Wenn“ überspringen

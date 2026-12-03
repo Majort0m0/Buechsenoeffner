@@ -1,5 +1,5 @@
 // Prüft, dass die ANLEITUNG.md zum Programm passt: Jede Meldung, die der Kurzbefehl zeigen kann, ist
-// dort erklärt, Skript-Vorlage.txt enthält das aktuelle Skript – und nirgends im Ordner steht ein Schlüssel.
+// dort erklärt, der Anhang enthält das aktuelle Skript – und nirgends im Ordner steht ein Schlüssel.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { istSchluesselGueltig, neuerSchluessel } from '../../shared/bycs-karte.js';
-import { ANLEITUNG_DATEI, SKRIPT_VORLAGE, SKRIPT_VORLAGE_DATEI, skriptVorlage } from '../lib/anleitung-skript.mjs';
+import { ANFANG, ANLEITUNG_DATEI, ENDE, mitAktuellemSkript, skriptBlock } from '../lib/anleitung-skript.mjs';
 import { HINWEIS_OHNE_WEBSEITE, NAME_DES_KURZBEFEHLS } from '../lib/kurzbefehl.mjs';
 import { MARKE_KARTE, MARKE_SCHLUESSEL, fertigesSkript, skriptOhneSchluessel } from '../lib/skript.mjs';
 import { leseMeldungen } from './hilfen.mjs';
@@ -37,15 +37,16 @@ test('Anleitung: alle sechs verlangten Teile sind da', () => {
   assert.equal(schritte.length, 4);
   // Der ehrliche Hinweis
   assert.match(ANLEITUNG, /an ein eingerichtetes iPad kommt, kann sich als dieses Kind anmelden/);
-  assert.match(ANLEITUNG, /nicht\*\* ausprobiert werden/);
+  assert.match(ANLEITUNG, /Andere Modelle und iPadOS-Versionen sind \*\*nicht\*\* geprüft/);
   // Ebenfalls ehrlich benannt: Beim Signieren geht eine Kopie (mit dem Schlüssel) an Apple …
   assert.match(ANLEITUNG, /schickt der Mac eine Kopie des Kurzbefehls an Apple/);
   assert.match(ANLEITUNG, /--ohne-signatur/);
-  // Start vom Home-Bildschirm und Kamerawechsel (Wünsche einer Lehrkraft nach dem ersten Versuch am iPad)
+  // … und was am echten iPad ausprobiert wurde und was nicht.
+  assert.match(ANLEITUNG, /\*\*Am echten iPad ausprobiert\*\*/);
+  assert.match(ANLEITUNG, /\*\*Nicht geprüft:\*\*/);
+  // Start vom Home-Bildschirm und die Antwort auf die Frage nach der Kamerawahl
   assert.match(ANLEITUNG, /^### 1\.5 Auf Wunsch: auf den Home-Bildschirm legen$/m);
-  assert.match(ANLEITUNG, /Dann nimmt das iPad die Frontkamera/);
-  // … und der wichtigste Punkt, der ohne iPad nicht geprüft werden konnte.
-  assert.match(ANLEITUNG, /\*\*Der wichtigste Punkt:\*\* ob „Foto aufnehmen“ aus dem Teilen-Menü von Safari heraus die Kamera öffnet/);
+  assert.match(ANLEITUNG, /Gescannt wird immer mit der Kamera auf der \*\*Rückseite\*\*/);
   assert.ok(ANLEITUNG.includes(NAME_DES_KURZBEFEHLS));
 });
 
@@ -94,17 +95,19 @@ test('Anleitung: das Bau-Programm verweist auf den richtigen Abschnitt', () => {
   // Die Namen der Dateien in der Anleitung sind die, die das Bau-Programm wirklich erzeugt.
   for (const name of [`${NAME_DES_KURZBEFEHLS}.shortcut`, `${NAME_DES_KURZBEFEHLS}-Skript.txt`, `unsigniert/${NAME_DES_KURZBEFEHLS}.shortcut`]) assert.ok(ANLEITUNG.includes(name), name);
   // Die Marken, nach denen die Anleitung suchen lässt, gibt es im Skript wirklich.
-  for (const marke of [MARKE_KARTE, MARKE_SCHLUESSEL]) assert.ok(ANLEITUNG.includes(`\`${marke}\``), marke);
+  for (const marke of [MARKE_KARTE, MARKE_SCHLUESSEL]) assert.ok(ANLEITUNG.split(ANFANG)[0].includes(`\`${marke}\``), marke);
 });
 
-test('Skript-Vorlage.txt enthält das aktuelle Skript ohne Schlüssel (sonst: npm run anleitung), und die Anleitung verweist darauf', () => {
-  assert.equal(readFileSync(SKRIPT_VORLAGE_DATEI, 'utf8'), skriptVorlage(), 'Skript-Vorlage.txt ist veraltet. Bitte „npm run anleitung“ im Ordner kurzbefehl ausführen.');
-  assert.ok(ANLEITUNG.includes(`[\`${SKRIPT_VORLAGE}\`](${SKRIPT_VORLAGE})`));
+test('Anleitung: der Anhang enthält das aktuelle Skript (sonst: npm run anleitung)', () => {
+  assert.equal(mitAktuellemSkript(ANLEITUNG), ANLEITUNG, 'Der Anhang ist veraltet. Bitte „npm run anleitung“ im Ordner kurzbefehl ausführen.');
+  assert.ok(ANLEITUNG.includes(skriptBlock()));
+  assert.ok(ANLEITUNG.trimEnd().endsWith(ENDE));
 
   const ohne = skriptOhneSchluessel();
   assert.ok(!/[^\x00-\x7f]/.test(ohne), 'nur ASCII');
   assert.equal(ohne.split(MARKE_KARTE).length - 1, 1);
   assert.equal(ohne.split(MARKE_SCHLUESSEL).length - 1, 1);
+  assert.ok(!ohne.includes('```'), 'der Text darf den Block in der Anleitung nicht vorzeitig beenden');
   assert.doesNotThrow(() => new Function('completion', ohne));
   // Wer den Schlüssel von Hand einsetzt, bekommt dasselbe Programm wie beim Bau am Mac (bis auf die Kopfzeilen).
   const schluessel = neuerSchluessel();
@@ -120,8 +123,7 @@ test('im ganzen Ordner steht nirgends ein Schul-Schlüssel (außer in dist/, das
       const pfad = path.join(ordner, name);
       if (statSync(pfad).isDirectory()) { besuche(pfad); continue; }
       if (!/\.(mjs|js|md|json|txt|command)$/.test(name)) continue;
-      // Die Prüfsummen der Entwickler-Pakete in package-lock.json sehen stückweise wie Schlüssel aus.
-      const text = name === 'package-lock.json' ? readFileSync(pfad, 'utf8').replace(/^\s*"integrity": "sha512-[A-Za-z0-9+/=]+",?$/gm, '') : readFileSync(pfad, 'utf8');
+      const text = readFileSync(pfad, 'utf8');
       for (const kandidat of text.match(/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g) ?? []) {
         // Wörter aus Buchstaben und Unterstrichen (Namen im Programm) sind keine Schlüssel.
         if (istSchluesselGueltig(kandidat) && /[0-9]/.test(kandidat) && /[a-z]/.test(kandidat) && /[A-Z]/.test(kandidat)) funde.push(path.relative(ORDNER, pfad));

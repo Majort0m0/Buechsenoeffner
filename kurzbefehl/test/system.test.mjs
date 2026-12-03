@@ -6,7 +6,11 @@
 //    liest nur die Testdatei. Weil dafür interne Schnittstellen von macOS nötig sind, überspringt
 //    sich der Test selbst, wenn sie sich geändert haben.
 //
-// 2. Auf Wunsch (BYCS_SIGNIER_TEST=1): Die Datei wird wirklich mit „shortcuts sign“ signiert, wieder
+// 2. Das Kurzbefehle-System des Macs wird gefragt, welchen Text ein gescannter Code ergibt. Das stützt
+//    zwei Annahmen des Kurzbefehls: Die „Text“-Aktion liefert genau den Inhalt der Karte, und ohne
+//    sie würde das System aus dem Scan lieber ein Bild machen. Gleiche Sandbox, gleiche Vorsicht.
+//
+// 3. Auf Wunsch (BYCS_SIGNIER_TEST=1): Die Datei wird wirklich mit „shortcuts sign“ signiert, wieder
 //    ausgepackt und mit der unsignierten Fassung verglichen. Das braucht Internet und eine
 //    iCloud-Anmeldung und nimmt Kontakt zu Apple auf – deshalb läuft es nicht von allein.
 //
@@ -22,7 +26,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { neuerSchluessel } from '../../shared/bycs-karte.js';
+import { neuerSchluessel, verschluesseln } from '../../shared/bycs-karte.js';
 import { baue, erzeugeInhalte } from '../build-kurzbefehl.mjs';
 import { AKTION, HINWEIS_OHNE_WEBSEITE, LERNPLATTFORM_URL, NAME_DES_KURZBEFEHLS, UUID } from '../lib/kurzbefehl.mjs';
 import { PLATZHALTER } from '../lib/skript.mjs';
@@ -30,6 +34,7 @@ import { liesPlist } from './hilfen.mjs';
 
 const starte = promisify(execFile);
 const PROBE = fileURLToPath(new URL('./system/lies-kurzbefehl.jxa.js', import.meta.url));
+const PROBE_CODE = fileURLToPath(new URL('./system/code-als-text.jxa.js', import.meta.url));
 const SANDBOX = '/usr/bin/sandbox-exec';
 const OSASCRIPT = '/usr/bin/osascript';
 // Alles erlaubt – außer Netz und allem, was im Benutzerordner liegt.
@@ -40,9 +45,6 @@ const SCHLUESSEL = neuerSchluessel();
 let ORDNER;
 before(() => { ORDNER = mkdtempSync(path.join(tmpdir(), 'bycs-kurzbefehl-system-')); });
 after(() => { rmSync(ORDNER, { recursive: true, force: true }); });
-
-/** Der Wert eines Parameters, wie macOS ihn verstanden hat. */
-const gelesen = (parameter) => parameter?.gelesenAls;
 
 test('das Kurzbefehle-System dieses Macs liest die Datei und versteht sie wie gemeint', { skip: aufMac ? false : 'nur auf einem Mac möglich' }, async (t) => {
   const inhalte = await erzeugeInhalte({ schluessel: SCHLUESSEL });
@@ -74,6 +76,9 @@ test('das Kurzbefehle-System dieses Macs liest die Datei und versteht sie wie ge
   const erwartet = inhalte.kurzbefehl.WFWorkflowActions.map((a) => a.WFWorkflowActionIdentifier);
   assert.deepEqual(antwort.aktionen.map((a) => a.kennung), erwartet);
   for (const aktion of antwort.aktionen) {
+    // „QR- oder Strichcode scannen“ lässt sich am Mac in dieser Prüfung nicht laden (die Kamera-Aktion
+    // ist für iPhone und iPad gemacht). Sie wird deshalb hier nicht weiter untersucht.
+    if (aktion.kennung === AKTION.SCANNEN) continue;
     assert.equal(aktion.fehlend, false, `macOS kennt die Aktion ${aktion.kennung}`);
     for (const [name, zustand] of Object.entries(aktion.parameter)) {
       if (['UUID', 'CustomOutputName', 'GroupingIdentifier', 'WFControlFlowMode', 'WFCondition', 'WFConditionalActionString'].includes(name)) continue;
@@ -81,7 +86,7 @@ test('das Kurzbefehle-System dieses Macs liest die Datei und versteht sie wie ge
       assert.ok(zustand && !zustand.fehler, `macOS versteht ${name} von ${aktion.kennung}`);
     }
   }
-  const [kommentar, ohneSeite, url, mitteilung, stopp, ohneSeiteEnde, foto, kleiner, jpeg, base64, js, meldung, wenn, hinweis, ende] = antwort.aktionen;
+  const [kommentar, ohneSeite, url, mitteilung, stopp, ohneSeiteEnde, , text, base64, js, meldung, wenn, hinweis, ende] = antwort.aktionen;
   assert.equal(kommentar.klasse, 'WFCommentAction');
 
   // Ohne Safari-Seite gestartet
@@ -91,30 +96,21 @@ test('das Kurzbefehle-System dieses Macs liest die Datei und versteht sie wie ge
   assert.equal(ohneSeiteBedingungen[0].WFCondition, 101, 'Bedingung „hat keinen Wert“');
   assert.equal(ohneSeiteBedingungen[0].WFInput.Variable.Value.Type, 'ExtensionInput', 'geprüft wird die Eingabe des Kurzbefehls (die Safari-Seite)');
   assert.equal(url.klasse, 'WFOpenURLAction');
-  assert.equal(gelesen(url.parameter.WFInput), LERNPLATTFORM_URL);
+  assert.equal(url.parameter.WFInput?.gelesenAls, LERNPLATTFORM_URL);
   assert.equal(mitteilung.klasse, 'WFNotificationAction');
-  assert.equal(gelesen(mitteilung.parameter.WFNotificationActionTitle), NAME_DES_KURZBEFEHLS);
-  assert.equal(gelesen(mitteilung.parameter.WFNotificationActionBody), HINWEIS_OHNE_WEBSEITE);
+  assert.equal(mitteilung.parameter.WFNotificationActionTitle?.gelesenAls, NAME_DES_KURZBEFEHLS);
+  assert.equal(mitteilung.parameter.WFNotificationActionBody?.gelesenAls, HINWEIS_OHNE_WEBSEITE);
   assert.equal(stopp.klasse, 'WFExitAction');
   assert.equal(ohneSeiteEnde.klasse, 'WFConditionalAction');
 
-  // Foto: aufnehmen, verkleinern, als JPEG ohne Metadaten
-  assert.equal(foto.klasse, 'WFTakePhotoAction');
-  assert.equal(gelesen(foto.parameter.WFCameraCaptureDevice), 'Back');
-  assert.equal(Boolean(gelesen(foto.parameter.WFCameraCaptureShowPreview)), true);
-  assert.equal(Number(gelesen(foto.parameter.WFPhotoCount)), 1);
-  assert.equal(kleiner.parameter.WFImage.gelesenAls.Value.OutputUUID, UUID.FOTO);
-  assert.equal(gelesen(kleiner.parameter.WFImageResizeKey), 'Longest Edge');
-  assert.equal(Number(gelesen(kleiner.parameter.WFImageResizeLength)), 1600);
-  assert.equal(jpeg.parameter.WFInput.gelesenAls.Value.OutputUUID, UUID.KLEINER);
-  assert.equal(gelesen(jpeg.parameter.WFImageFormat), 'JPEG');
-  assert.equal(Boolean(gelesen(jpeg.parameter.WFImagePreserveMetadata)), false);
+  assert.equal(text.klasse, 'WFTextAction');
+  assert.deepEqual(text.parameter.WFTextActionText.teile, [{ art: 'Variable', klasse: 'WFActionOutputVariable', uuid: UUID.SCAN }]);
 
   assert.equal(base64.klasse, 'WFBase64EncodingAction');
   assert.equal(base64.parameter.WFEncodeMode.gelesenAls, 'Encode');
   assert.equal(base64.parameter.WFBase64LineBreakMode.gelesenAls, 'None');
   assert.equal(base64.parameter.WFInput.variable, 'WFActionOutputVariable');
-  assert.equal(base64.parameter.WFInput.gelesenAls.Value.OutputUUID, UUID.JPEG);
+  assert.equal(base64.parameter.WFInput.gelesenAls.Value.OutputUUID, UUID.KARTENTEXT);
 
   assert.equal(js.klasse, 'WFRunJavaScriptOnWebPageAction');
   assert.equal(js.parameter.WFInput.variable, 'WFShortcutInputVariable', 'das Skript bekommt die Eingabe des Kurzbefehls (die Safari-Seite)');
@@ -139,6 +135,23 @@ test('das Kurzbefehle-System dieses Macs liest die Datei und versteht sie wie ge
   assert.equal(hinweis.klasse, 'WFAlertAction');
   assert.deepEqual(hinweis.parameter.WFAlertActionMessage.teile, [{ art: 'Variable', klasse: 'WFActionOutputVariable', uuid: UUID.MELDUNG }]);
   assert.equal(ende.klasse, 'WFConditionalAction');
+});
+
+test('ein gescannter Code ergibt als Text genau seinen Inhalt – deshalb steht vor „Base64-Codieren“ die Aktion „Text“', { skip: aufMac ? false : 'nur auf einem Mac möglich' }, async (t) => {
+  // Erfundene Beispiele: eine Karte, eine Internetadresse mit Großbuchstaben, ein feindlicher Text, Umlaute.
+  const karte = await verschluesseln({ u: 'max.muster', p: 'Geheim-1234' }, SCHLUESSEL);
+  const texte = [karte, 'https://Example.ORG/Pfad?x=1', '`;alert(1);//${x}</script>', 'ÄÖÜ ß € 🙂'];
+  let antwort;
+  try {
+    const { stdout } = await starte(SANDBOX, ['-p', SANDBOX_REGELN, OSASCRIPT, '-l', 'JavaScript', PROBE_CODE, JSON.stringify(texte)], { timeout: 90_000, maxBuffer: 4 * 1024 * 1024 });
+    antwort = JSON.parse(stdout);
+  } catch (fehler) {
+    t.skip(`Die Prüfung über macOS ließ sich nicht starten (${String(fehler.message).split('\n')[0].slice(0, 120)}).`);
+    return;
+  }
+  if (!antwort.ausgefuehrt) { t.skip(antwort.grund); return; }
+  assert.deepEqual(antwort.codes.map((code) => code.alsText), texte, 'als Text kommt unverändert heraus, was im Code steht – auch Groß- und Kleinschreibung bleiben');
+  t.diagnostic(`ohne die Aktion „Text“ würde macOS ${antwort.system} aus einem gescannten Code am liebsten machen: ${antwort.codes[0].bevorzugt}`);
 });
 
 const signierTest = process.env.BYCS_SIGNIER_TEST === '1';
